@@ -1632,15 +1632,15 @@ html.is-rail .profile-btn {
 }
 
 @keyframes navTap {
-  0%   { transform: scale(0.94); }
-  55%  { transform: scale(1.03); }
-  80%  { transform: scale(0.99); }
+  0%   { transform: scale(0.90); background: var(--accent-soft); }
+  50%  { transform: scale(1.06); background: var(--accent-soft); }
+  75%  { transform: scale(0.97); }
   100% { transform: scale(1);    }
 }
 
 /* Apply bounce to snav items on click via is-tapped class */
 .snav__item.is-tapped {
-  animation: navTap 0.35s var(--ease) forwards;
+  animation: navTap 0.38s var(--ease) forwards;
 }
 
 /* ibtn (icon buttons in topbar) tap */

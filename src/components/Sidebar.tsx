@@ -147,8 +147,10 @@ export const Sidebar: React.FC = () => {
                   e.preventDefault();
                   const el = e.currentTarget;
                   el.classList.add('is-tapped');
-                  setTimeout(() => el.classList.remove('is-tapped'), 400);
-                  navigate(item.path);
+                  setTimeout(() => {
+                    navigate(item.path);
+                    setTimeout(() => el.classList.remove('is-tapped'), 200);
+                  }, 180);
                 }}
               >
                 <Icon size={17} strokeWidth={1.9} />
@@ -181,8 +183,10 @@ export const Sidebar: React.FC = () => {
                   e.preventDefault();
                   const el = e.currentTarget;
                   el.classList.add('is-tapped');
-                  setTimeout(() => el.classList.remove('is-tapped'), 400);
-                  navigate(item.path);
+                  setTimeout(() => {
+                    navigate(item.path);
+                    setTimeout(() => el.classList.remove('is-tapped'), 200);
+                  }, 180);
                 }}
               >
                 <Icon size={17} strokeWidth={1.9} />
@@ -208,8 +212,10 @@ export const Sidebar: React.FC = () => {
                   e.preventDefault();
                   const el = e.currentTarget;
                   el.classList.add('is-tapped');
-                  setTimeout(() => el.classList.remove('is-tapped'), 400);
-                  navigate(item.path);
+                  setTimeout(() => {
+                    navigate(item.path);
+                    setTimeout(() => el.classList.remove('is-tapped'), 200);
+                  }, 180);
                 }}
               >
                 <Icon size={17} strokeWidth={1.9} />
