@@ -21,19 +21,20 @@
   --r-md: calc(var(--radius) * 0.8);
   --r-lg: var(--radius);
   --r-xl: calc(var(--radius) + 6px);
-
-  --max: 1560px;
-  --gap: 12px;
-  --pad: 16px;
-  --row-h: 42px;
-  --frame: 12px;
-  --side-w: 236px;
-  --side-rail: 84px;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ring-w: 2px;
   --glow: 0%;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Light defaults */
+  /* Layout — exact demo values */
+  --max: 1440px;
+  --gap: 14px;
+  --pad: 18px;
+  --row-h: 44px;
+  --frame: 14px;
+  --side-w: 244px;
+  --side-rail: 84px;
+
+  /* Light theme — exact demo values */
   --bg: #d5dfd8;
   --solid: #f5f7f5;
   --well-solid: #e8ede9;
@@ -44,7 +45,7 @@
   --card-2: #17261e0f;
   --card-3: #17261e17;
   --well: #17261e12;
-  --solid-2: #ffffff;
+  --solid-2: #fff;
   --edge: #ffffffb3;
   --ink: #17201b;
   --ink-2: #2c3830;
@@ -55,25 +56,41 @@
   --shadow-lg: 0 2px 6px #14221a1a, 0 34px 70px -26px #14221a80;
 
   --accent: #3f9f5f;
-  --accent-hi: #4ea76c;
+  --accent-hi: #4aab6a;
   --on-accent: #17201b;
-  --accent-soft: rgba(63, 159, 95, 0.18);
+  --accent-ink: var(--on-accent);
+  --accent-soft: #3f9f5f2e;
   --accent-text: #217a42;
   --accent-2: #3a93c6;
   --on-accent-2: #17201b;
-  --accent-2-soft: rgba(58, 147, 198, 0.2);
+  --accent-2-soft: #3a93c633;
   --accent-2-text: #24658f;
 
   --good: #0d7566;
   --bad: #b23b2a;
   --warn: #855600;
   --info: #23628f;
+  --up: var(--good);
+  --down: var(--bad);
+  --good-soft: #14968221;
+  --bad-soft: #c846321f;
+  --warn-soft: #d296282e;
+  --info-soft: #286ea01f;
+  --data: var(--accent-text);
 
-  --area-work: #5f7fd6;
-  --area-health: #3f9f5f;
-  --area-mind: #c88e3d;
-  --area-learning: #3a93c6;
-  --area-home: #c9775b;
+  --area-work: oklch(56% 0.11 250);
+  --area-health: oklch(56% 0.11 160);
+  --area-mind: oklch(60% 0.11 75);
+  --area-learn: oklch(56% 0.1 205);
+  --area-home: oklch(58% 0.12 40);
+
+  --mono-ink: #17201b;
+  --paper: #fff;
+  --av-1: #d4e8d9;
+  --av-2: #d7e6f0;
+  --av-3: #efe3cc;
+  --av-4: #f1d9cf;
+  --av-5: #dce4e2;
 }
 
 [data-theme="dark"] {
