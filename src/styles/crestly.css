@@ -401,7 +401,12 @@ html.is-rail .shell {
   font-size: var(--fs-md);
   font-weight: 500;
   color: var(--ink-2);
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s var(--ease), box-shadow 0.12s ease;
+}
+
+.snav__item:active {
+  transform: scale(0.94);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .snav__item:hover {
@@ -716,7 +721,8 @@ html.is-rail .profile-btn {
 }
 
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.94);
+  animation: btnTap 0.35s var(--ease);
 }
 
 .btn--primary {
@@ -1615,4 +1621,35 @@ html.is-rail .profile-btn {
   0%   { opacity: 1; transform: translate(-50%, -100%) translateY(0); }
   70%  { opacity: 1; transform: translate(-50%, -100%) translateY(-18px); }
   100% { opacity: 0; transform: translate(-50%, -100%) translateY(-28px); }
+}
+
+/* ── Tap / click bounce animation ── */
+@keyframes btnTap {
+  0%   { transform: scale(0.94); }
+  55%  { transform: scale(1.04); }
+  80%  { transform: scale(0.98); }
+  100% { transform: scale(1);    }
+}
+
+@keyframes navTap {
+  0%   { transform: scale(0.94); }
+  55%  { transform: scale(1.03); }
+  80%  { transform: scale(0.99); }
+  100% { transform: scale(1);    }
+}
+
+/* Apply bounce to snav items on click via is-tapped class */
+.snav__item.is-tapped {
+  animation: navTap 0.35s var(--ease) forwards;
+}
+
+/* ibtn (icon buttons in topbar) tap */
+.ibtn:active {
+  transform: scale(0.88);
+  transition: transform 0.1s var(--ease);
+}
+
+/* All interactive cards tap */
+button:active, [role="button"]:active {
+  transition: transform 0.1s var(--ease);
 }

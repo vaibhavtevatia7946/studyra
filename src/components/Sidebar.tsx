@@ -145,6 +145,9 @@ export const Sidebar: React.FC = () => {
                 title={sidebarRail ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
+                  const el = e.currentTarget;
+                  el.classList.add('is-tapped');
+                  setTimeout(() => el.classList.remove('is-tapped'), 400);
                   navigate(item.path);
                 }}
               >
@@ -176,6 +179,9 @@ export const Sidebar: React.FC = () => {
                 title={sidebarRail ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
+                  const el = e.currentTarget;
+                  el.classList.add('is-tapped');
+                  setTimeout(() => el.classList.remove('is-tapped'), 400);
                   navigate(item.path);
                 }}
               >
@@ -200,6 +206,9 @@ export const Sidebar: React.FC = () => {
                 title={sidebarRail ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
+                  const el = e.currentTarget;
+                  el.classList.add('is-tapped');
+                  setTimeout(() => el.classList.remove('is-tapped'), 400);
                   navigate(item.path);
                 }}
               >
