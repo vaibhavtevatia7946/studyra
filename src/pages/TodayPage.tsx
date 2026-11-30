@@ -58,6 +58,22 @@ export const TodayPage: React.FC = () => {
     setWaterCount,
   } = useCrestly();
 
+  // +ml floating popup state
+  const [mlPopup, setMlPopup] = useState<{ x: number; y: number; id: number } | null>(null);
+  const mlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function handleGlassClick(idx: number, waterToday: number, e: React.MouseEvent<HTMLButtonElement>) {
+    const newCount = idx + 1 === waterToday ? idx : idx + 1;
+    // only show +ml if adding a glass
+    if (newCount > waterToday) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (mlTimerRef.current) clearTimeout(mlTimerRef.current);
+      setMlPopup({ x: rect.left + rect.width / 2, y: rect.top - 8, id: Date.now() });
+      mlTimerRef.current = setTimeout(() => setMlPopup(null), 900);
+    }
+    setWaterCount(newCount);
+  }
+
   // Live clock starting at 06:45 AM on Tuesday, 24 November 2026
   const [elapsedMins, setElapsedMins] = useState(0);
   useEffect(() => {
@@ -168,6 +184,26 @@ export const TodayPage: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
+      {/* +ml floating popup */}
+      {mlPopup && (
+        <div
+          key={mlPopup.id}
+          style={{
+            position: 'fixed',
+            left: mlPopup.x,
+            top: mlPopup.y,
+            transform: 'translate(-50%, -100%)',
+            pointerEvents: 'none',
+            zIndex: 9999,
+            color: 'var(--accent)',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            animation: 'mlPopup 0.9s ease forwards',
+          }}
+        >
+          +250ml
+        </div>
+      )}
       {/* Row 1: Clock+Greeting | Quote | Calendar */}
       <div className="today-top">
         <div className="today-left-stack">
@@ -629,7 +665,7 @@ export const TodayPage: React.FC = () => {
                   key={idx}
                   type="button"
                   aria-label={`Glass ${idx + 1}`}
-                  onClick={() => setWaterCount(idx + 1 === waterToday ? idx : idx + 1)}
+                  onClick={(e) => handleGlassClick(idx, waterToday, e)}
                   style={{
                     height: 30,
                     border: 0,

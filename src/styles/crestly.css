@@ -1590,3 +1590,10 @@ html.is-rail .profile-btn {
 .backdrop img {
   transition: opacity var(--ease) 0.45s;
 }
+
+/* +ml water popup animation */
+@keyframes mlPopup {
+  0%   { opacity: 1; transform: translate(-50%, -100%) translateY(0); }
+  70%  { opacity: 1; transform: translate(-50%, -100%) translateY(-18px); }
+  100% { opacity: 0; transform: translate(-50%, -100%) translateY(-28px); }
+}
