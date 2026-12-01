@@ -45,6 +45,10 @@ const CrestlyShell: React.FC = () => {
           <main style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
             {renderPage()}
           </main>
+          <footer className="site-copy glass" aria-label="Copyright notice">
+            <span>© 2026 Studyra · Vaibhav Tevatia. All Rights Reserved.</span>
+            <span>All rights reserved · Unauthorized copying prohibited</span>
+          </footer>
         </div>
       </div>
 

@@ -133,6 +133,13 @@ studyra/
 
 ---
 
+## 🔒 License
+
+Copyright © 2026 **Vaibhav Tevatia**. All Rights Reserved.  
+See [LICENSE](LICENSE) for full terms. Unauthorized copying, cloning, modification, or redistribution is strictly prohibited.
+
+---
+
 <div align="center">
 
 Made with 💚 and a lot of ☕

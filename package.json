@@ -2,6 +2,8 @@
   "name": "crestly",
   "private": true,
   "version": "1.0.0",
+  "author": "Vaibhav Tevatia",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "dev": "vite",
