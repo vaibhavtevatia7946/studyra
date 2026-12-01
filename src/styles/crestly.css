@@ -244,14 +244,9 @@ body {
 /* Glass Surface */
 .glass {
   background: var(--glass);
-  backdrop-filter: blur(22px) saturate(1.45) brightness(0.88);
-  -webkit-backdrop-filter: blur(22px) saturate(1.45) brightness(0.88);
+  backdrop-filter: blur(22px) saturate(1.35) brightness(var(--glass-b));
+  -webkit-backdrop-filter: blur(22px) saturate(1.35) brightness(var(--glass-b));
   box-shadow: inset 0 0 0 1px var(--edge), var(--shadow);
-}
-
-[data-theme="light"] .glass {
-  backdrop-filter: blur(22px) saturate(1.25) brightness(1.04);
-  -webkit-backdrop-filter: blur(22px) saturate(1.25) brightness(1.04);
 }
 
 html.is-solid .glass {
@@ -945,25 +940,38 @@ html.is-rail .profile-btn {
   margin: 6px 4px;
 }
 
-/* Today Grid */
-.today-top {
-  display: grid;
-  grid-template-columns: 246px minmax(230px, 1fr) minmax(380px, 1.55fr);
-  gap: var(--gap);
-  align-items: stretch;
+/* Today Grid — unified 4-column bento matching demo */
+.today {
+  container: today / inline-size;
 }
 
-.today-left-stack {
-  display: flex;
-  flex-direction: column;
+.tgrid {
+  display: grid;
   gap: var(--gap);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    "clock quote cal cal"
+    "greet quote cal cal"
+    "goals focus habit habit"
+    "water photo plan plan";
 }
+
+.t-clock { grid-area: clock; }
+.t-greet { grid-area: greet; }
+.t-quote { grid-area: quote; }
+.t-cal { grid-area: cal; }
+.t-goals { grid-area: goals; }
+.t-focus { grid-area: focus; }
+.t-habits { grid-area: habit; }
+.t-water { grid-area: water; }
+.t-photo { grid-area: photo; }
+.t-plan { grid-area: plan; }
 
 .bigclock {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .bigclock__row {
@@ -974,7 +982,7 @@ html.is-rail .profile-btn {
 
 .bigclock__t {
   font-family: var(--font-head);
-  font-size: clamp(38px, 3.8vw, 52px);
+  font-size: clamp(44px, 4.4vw, 60px);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -983,16 +991,16 @@ html.is-rail .profile-btn {
 .bigclock__ampm {
   font-size: var(--fs-lg);
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .bigclock__date {
   font-size: var(--fs-sm);
   color: var(--muted);
+  font-weight: 600;
 }
 
 .t-greet {
-  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1017,6 +1025,7 @@ html.is-rail .profile-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1027,14 +1036,13 @@ html.is-rail .profile-btn {
 }
 
 .weather-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--card-2);
-  box-shadow: inset 0 0 0 1px var(--line);
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--warn-soft);
   display: grid;
   place-items: center;
-  color: #e6be6c;
+  color: var(--warn);
 }
 
 .quote-card {
@@ -1047,14 +1055,17 @@ html.is-rail .profile-btn {
 .quote-card__text {
   margin: 12px 0 10px;
   font-family: var(--font-head);
-  font-size: clamp(18px, 1.55vw, 21px);
-  font-weight: 500;
-  line-height: 1.38;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 .quote-card__author {
   font-size: var(--fs-sm);
   color: var(--muted);
+  margin-top: 14px;
+  font-weight: 600;
 }
 
 .link-accent {
@@ -1233,6 +1244,10 @@ html.is-rail .profile-btn {
   place-items: center;
 }
 
+.ring-arc-glow {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+
 .ring-center {
   position: absolute;
   inset: 0;
@@ -1318,7 +1333,7 @@ html.is-rail .profile-btn {
 .t-photo {
   overflow: hidden;
   padding: 0;
-  min-height: 260px;
+  min-height: 220px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -1579,12 +1594,51 @@ html.is-rail .profile-btn {
 }
 
 /* Responsive */
-@media (max-width: 1120px) {
-  .today-top,
-  .today-mid,
-  .today-bot {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container today (width <= 1100px) {
+  .tgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "clock cal cal"
+      "greet cal cal"
+      "quote quote quote"
+      "goals habit habit"
+      "focus plan plan"
+      "water photo photo";
   }
+}
+
+@container today (width <= 820px) {
+  .tgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "clock greet"
+      "quote quote"
+      "cal cal"
+      "goals focus"
+      "habit habit"
+      "water photo"
+      "plan plan";
+  }
+}
+
+@container today (width <= 560px) {
+  .tgrid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "clock"
+      "greet"
+      "focus"
+      "goals"
+      "habit"
+      "plan"
+      "water"
+      "cal"
+      "quote"
+      "photo";
+  }
+}
+
+@media (max-width: 1120px) {
   .grid-4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1599,9 +1653,6 @@ html.is-rail .profile-btn {
     top: 0;
     height: auto;
   }
-  .today-top,
-  .today-mid,
-  .today-bot,
   .grid-2,
   .grid-3,
   .grid-4 {

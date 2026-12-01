@@ -14,6 +14,7 @@ import {
   Settings,
   Mountain,
   GlassWater,
+  Quote,
 } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { AREA_META, DEMO_TODAY, QUOTES } from '../data/seedData';
@@ -147,7 +148,7 @@ export const TodayPage: React.FC = () => {
 
   // Focus ring calculations
   const totalSec = focusLengths[timerMode] * 60;
-  const focusProgress = totalSec > 0 ? 1 - secondsLeft / totalSec : 0;
+  const focusProgress = totalSec > 0 ? secondsLeft / totalSec : 1;
   const ringR = 58;
   const ringCirc = 2 * Math.PI * ringR;
 
@@ -183,7 +184,7 @@ export const TodayPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
+    <div className="today">
       {/* +ml floating popup */}
       {mlPopup && (
         <div
@@ -204,94 +205,81 @@ export const TodayPage: React.FC = () => {
           +250ml
         </div>
       )}
-      {/* Row 1: Clock+Greeting | Quote | Calendar */}
-      <div className="today-top">
-        <div className="today-left-stack">
-          <div className="card glass bigclock">
-            <div className="bigclock__row">
-              <span className="bigclock__t">{clockDisplay}</span>
-              <span className="bigclock__ampm">{ampm}</span>
+      <div className="tgrid">
+        <div className="card glass bigclock t-clock">
+          <div className="bigclock__row">
+            <span className="bigclock__t">{clockDisplay}</span>
+            <span className="bigclock__ampm">{ampm}</span>
+          </div>
+          <div className="bigclock__date">Tuesday, 24 November 2026</div>
+        </div>
+
+        <div className="card glass t-greet" ref={weatherRef}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <div>
+              <h2 className="t-greet__hi">Good morning</h2>
+              <p className="t-greet__sub">Make today count, {firstName}.</p>
             </div>
-            <div className="bigclock__date">Tuesday, 24 November 2026</div>
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 28, height: 28, background: 'transparent' }}
+                aria-label="Weather options"
+                onClick={() => setWeatherOpen((o) => !o)}
+              >
+                <MoreHorizontal size={16} />
+              </button>
+              {weatherOpen && (
+                <div
+                  className="popover popover-surface"
+                  style={{ right: 0, top: 'calc(100% + 6px)', width: 215 }}
+                >
+                  <div className="popover__head">
+                    {state.profile.city.toUpperCase()} · NOW
+                  </div>
+                  <div className="popover__item" style={{ cursor: 'default' }}>
+                    <Thermometer size={15} />
+                    <span>High 9° · Low -1°</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="popover__item"
+                    onClick={() => {
+                      setWeatherOpen(false);
+                      navigate('/settings/profile');
+                    }}
+                  >
+                    <Settings size={15} />
+                    <span>Change city in Profile</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="card glass t-greet" ref={weatherRef}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-              <div>
-                <h2 className="t-greet__hi">Good morning</h2>
-                <p className="t-greet__sub">Make today count, {firstName}.</p>
+          <div className="weather-row">
+            <div className="weather-badge">
+              <div className="weather-icon">
+                <Sunrise size={18} />
               </div>
-              <div style={{ position: 'relative' }}>
-                <button
-                  type="button"
-                  className="icon-btn"
-                  style={{ width: 28, height: 28, background: 'transparent' }}
-                  aria-label="Weather options"
-                  onClick={() => setWeatherOpen((o) => !o)}
-                >
-                  <MoreHorizontal size={16} />
-                </button>
-                {weatherOpen && (
-                  <div
-                    className="popover popover-surface"
-                    style={{ right: 0, top: 'calc(100% + 6px)', width: 215 }}
-                  >
-                    <div className="popover__head">
-                      {state.profile.city.toUpperCase()} · NOW
-                    </div>
-                    <div className="popover__item" style={{ cursor: 'default' }}>
-                      <Thermometer size={15} />
-                      <span>High 9° · Low -1°</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="popover__item"
-                      onClick={() => {
-                        setWeatherOpen(false);
-                        navigate('/settings/profile');
-                      }}
-                    >
-                      <Settings size={15} />
-                      <span>Change city in Profile</span>
-                    </button>
-                  </div>
-                )}
+              <div>
+                <div style={{ fontSize: 'var(--fs-md)', fontWeight: 600 }}>18°C</div>
+                <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+                  Clear · {state.profile.city}
+                </div>
               </div>
             </div>
-
-            <div className="weather-row">
-              <div className="weather-badge">
-                <div className="weather-icon">
-                  <Sunrise size={18} />
-                </div>
-                <div>
-                  <div style={{ fontSize: 'var(--fs-md)', fontWeight: 600 }}>18°C</div>
-                  <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
-                    Clear · {state.profile.city}
-                  </div>
-                </div>
-              </div>
-              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
-                Sunrise in <strong style={{ color: 'var(--ink)' }}>46 min</strong>
-              </div>
+            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+              Sunrise in <strong style={{ color: 'var(--ink)' }}>46 min</strong>
             </div>
           </div>
         </div>
 
         {/* Quote card */}
-        <div className="card glass quote-card">
+        <div className="card glass quote-card t-quote">
           <div>
-            <div
-              style={{
-                fontFamily: 'Georgia, serif',
-                fontSize: 30,
-                lineHeight: 1,
-                color: 'var(--accent)',
-                fontWeight: 700,
-              }}
-            >
-              “
-            </div>
+            <Quote size={30} strokeWidth={1.6} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
             <p className="quote-card__text">{quote.text}</p>
             <div className="quote-card__author">— {quote.author}</div>
           </div>
@@ -305,7 +293,7 @@ export const TodayPage: React.FC = () => {
         </div>
 
         {/* Mini Calendar card */}
-        <div className="card glass" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div className="card glass t-cal" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
             <div className="cal-head">
               <button
@@ -367,12 +355,8 @@ export const TodayPage: React.FC = () => {
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Row 2: Daily Goals | Focus Session | Habit Tracker */}
-      <div className="today-mid">
         {/* Daily Goals */}
-        <div className="card glass" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div className="card glass t-goals" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
           <div>
             <div className="card-head">
               <span className="card-kicker">DAILY GOALS</span>
@@ -457,7 +441,7 @@ export const TodayPage: React.FC = () => {
         </div>
 
         {/* Focus Session */}
-        <div className="card glass" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="card glass t-focus" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center' }}>
           <div className="card-head" style={{ width: '100%' }}>
             <span className="card-kicker">FOCUS SESSION</span>
             <button
@@ -488,8 +472,9 @@ export const TodayPage: React.FC = () => {
                 fill="none"
                 stroke="var(--accent)"
                 strokeWidth="7"
+                className="ring-arc-glow"
                 strokeDasharray={ringCirc}
-                strokeDashoffset={ringCirc * (1 - (timerRunning ? focusProgress : 0.72))}
+                strokeDashoffset={ringCirc * (1 - focusProgress)}
                 strokeLinecap="round"
                 transform="rotate(-90 68 68)"
               />
@@ -544,7 +529,7 @@ export const TodayPage: React.FC = () => {
         </div>
 
         {/* Habit Tracker */}
-        <div className="card glass">
+        <div className="card glass t-habits">
           <div className="card-head">
             <span className="card-kicker">HABIT TRACKER</span>
             <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
@@ -556,7 +541,7 @@ export const TodayPage: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: '130px repeat(7, 1fr)',
+                gridTemplateColumns: 'minmax(96px, 1.4fr) repeat(7, minmax(24px, 1fr))',
                 alignItems: 'center',
                 textAlign: 'center',
               }}
@@ -581,7 +566,7 @@ export const TodayPage: React.FC = () => {
                 key={h.id}
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: '130px repeat(7, 1fr)',
+                  gridTemplateColumns: 'minmax(96px, 1.4fr) repeat(7, minmax(24px, 1fr))',
                   alignItems: 'center',
                   justifyItems: 'center',
                 }}
@@ -599,7 +584,7 @@ export const TodayPage: React.FC = () => {
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    maxWidth: 122,
+                    maxWidth: '100%',
                     textAlign: 'left',
                   }}
                 >
@@ -621,12 +606,9 @@ export const TodayPage: React.FC = () => {
             ))}
           </div>
         </div>
-      </div>
 
-      {/* Row 3: Health Reminder | Fresh Start Photo | Today's Plan */}
-      <div className="today-bot">
         {/* Health Reminder */}
-        <div className="card glass" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 18 }}>
+        <div className="card glass t-water" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 18 }}>
           <div className="card-head" style={{ marginBottom: 0 }}>
             <span className="card-kicker">HEALTH REMINDER</span>
           </div>
@@ -736,7 +718,7 @@ export const TodayPage: React.FC = () => {
         </div>
 
         {/* Today's Plan */}
-        <div className="card glass">
+        <div className="card glass t-plan">
           <div className="card-head">
             <span className="card-kicker">TODAY’S PLAN</span>
             <button
@@ -792,7 +774,7 @@ export const TodayPage: React.FC = () => {
       </div>
 
       {/* Footer Strip */}
-      <footer className="waking-foot glass" aria-label="2% of your waking day has passed">
+      <footer className="waking-foot glass" style={{ marginTop: 'var(--gap)' }} aria-label="2% of your waking day has passed">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           <Mountain size={15} style={{ color: 'var(--accent)' }} />
           <span>Small steps every day</span>
