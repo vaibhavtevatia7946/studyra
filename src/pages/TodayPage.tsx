@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   MoreHorizontal,
   Sunrise,
@@ -62,6 +62,9 @@ export const TodayPage: React.FC = () => {
   // +ml floating popup state
   const [mlPopup, setMlPopup] = useState<{ x: number; y: number; id: number } | null>(null);
   const mlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quoteBodyRef = useRef<HTMLDivElement>(null);
+  const quoteFirstMount = useRef(true);
+  const photoImgRef = useRef<HTMLImageElement>(null);
 
   function handleGlassClick(idx: number, waterToday: number, e: React.MouseEvent<HTMLButtonElement>) {
     const newCount = idx + 1 === waterToday ? idx : idx + 1;
@@ -174,6 +177,30 @@ export const TodayPage: React.FC = () => {
   const quote = QUOTES[state.quoteIndex % QUOTES.length];
   const firstName = state.profile.name.split(' ')[0] || 'Elif';
 
+  // Word-by-word quote entrance + 6s smooth lake zoom (Crestly-style)
+  useLayoutEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const words = quoteBodyRef.current?.querySelectorAll('.qw');
+    const baseDelay = quoteFirstMount.current ? 420 : 40;
+    words?.forEach((w, idx) => {
+      w.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 500,
+        delay: baseDelay + idx * 45,
+        easing: 'ease-out',
+        fill: 'backwards',
+      });
+    });
+    quoteFirstMount.current = false;
+  }, [quote.text]);
+
+  useLayoutEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    photoImgRef.current?.animate(
+      [{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
+      { duration: 6000, delay: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+    );
+  }, []);
+
   const shiftMonth = (delta: number) => {
     setCalMonth((prev) => {
       const m = prev.month + delta;
@@ -278,9 +305,15 @@ export const TodayPage: React.FC = () => {
 
         {/* Quote card */}
         <div className="card glass quote-card t-quote">
-          <div>
+          <div ref={quoteBodyRef}>
             <Quote size={30} strokeWidth={1.6} style={{ color: 'var(--accent-text)' }} aria-hidden="true" />
-            <p className="quote-card__text">{quote.text}</p>
+            <p className="quote-card__text">
+              {quote.text.split(' ').map((word, idx) => (
+                <span key={`${state.quoteIndex}-${idx}`} className="qw">
+                  {word}{' '}
+                </span>
+              ))}
+            </p>
             <div className="quote-card__author">— {quote.author}</div>
           </div>
 
@@ -696,6 +729,7 @@ export const TodayPage: React.FC = () => {
         {/* Photo Card */}
         <div className="card glass t-photo">
           <img
+            ref={photoImgRef}
             src="/photos/fresh-start.jpg?v=3"
             alt="Morning mist over a lake between pine-covered hills"
           />

@@ -357,6 +357,7 @@ html.is-rail .shell {
 }
 
 .side__scroll {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   display: flex;
@@ -367,6 +368,19 @@ html.is-rail .shell {
 
 .side__scroll::-webkit-scrollbar {
   width: 0;
+}
+
+.snav__pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  box-shadow: 0 0 calc(var(--glow) * 0.45) var(--accent-soft);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height;
 }
 
 .snav__group {
@@ -387,6 +401,7 @@ html.is-rail .shell {
 
 .snav__item {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 11px;
@@ -396,12 +411,7 @@ html.is-rail .shell {
   font-size: var(--fs-md);
   font-weight: 500;
   color: var(--ink-2);
-  transition: background 0.16s ease, color 0.16s ease, transform 0.12s var(--ease), box-shadow 0.12s ease;
-}
-
-.snav__item:active {
-  transform: scale(0.94);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .snav__item:hover {
@@ -410,10 +420,14 @@ html.is-rail .shell {
 }
 
 .snav__item.is-active {
-  background: var(--accent);
+  background: transparent;
   color: var(--on-accent);
   font-weight: 600;
-  box-shadow: 0 0 calc(var(--glow) * 0.45) var(--accent-soft);
+}
+
+.snav__item.is-active:hover {
+  background: transparent;
+  color: var(--on-accent);
 }
 
 .snav__item .snav__badge {
@@ -716,8 +730,7 @@ html.is-rail .profile-btn {
 }
 
 .btn:active {
-  transform: scale(0.94);
-  animation: btnTap 0.35s var(--ease);
+  transform: scale(0.97);
 }
 
 .btn--primary {
@@ -1673,11 +1686,16 @@ html.is-rail .profile-btn {
 .brand-mark:hover {
   transform: rotate(15deg);
 }
-.snav__item {
-  transition: background-color var(--ease) 0.2s, color var(--ease) 0.2s;
-}
 .backdrop img {
   transition: opacity var(--ease) 0.45s;
+}
+
+.card {
+  transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease);
+}
+
+.qw {
+  display: inline;
 }
 
 /* +ml water popup animation */
@@ -1685,35 +1703,4 @@ html.is-rail .profile-btn {
   0%   { opacity: 1; transform: translate(-50%, -100%) translateY(0); }
   70%  { opacity: 1; transform: translate(-50%, -100%) translateY(-18px); }
   100% { opacity: 0; transform: translate(-50%, -100%) translateY(-28px); }
-}
-
-/* ── Tap / click bounce animation ── */
-@keyframes btnTap {
-  0%   { transform: scale(0.94); }
-  55%  { transform: scale(1.04); }
-  80%  { transform: scale(0.98); }
-  100% { transform: scale(1);    }
-}
-
-@keyframes navTap {
-  0%   { transform: scale(0.90); background: var(--accent-soft); }
-  50%  { transform: scale(1.06); background: var(--accent-soft); }
-  75%  { transform: scale(0.97); }
-  100% { transform: scale(1);    }
-}
-
-/* Apply bounce to snav items on click via is-tapped class */
-.snav__item.is-tapped {
-  animation: navTap 0.38s var(--ease) forwards;
-}
-
-/* ibtn (icon buttons in topbar) tap */
-.ibtn:active {
-  transform: scale(0.88);
-  transition: transform 0.1s var(--ease);
-}
-
-/* All interactive cards tap */
-button:active, [role="button"]:active {
-  transition: transform 0.1s var(--ease);
 }

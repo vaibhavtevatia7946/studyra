@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import {
   Home,
   Timer,
@@ -52,6 +52,9 @@ export const Sidebar: React.FC = () => {
 
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
+  const navScrollRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const prevPillRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -65,6 +68,83 @@ export const Sidebar: React.FC = () => {
 
   const openGoalsCount = state.dailyGoals.filter((g) => !g.done).length;
   const section = route.split('/').filter(Boolean)[0] || 'today';
+
+  // Liquid sliding green pill animation (Crestly-style)
+  useLayoutEffect(() => {
+    const container = navScrollRef.current;
+    const pill = pillRef.current;
+    if (!container || !pill) return;
+
+    const updatePill = (animate: boolean) => {
+      const activeEl = container.querySelector('.snav__item.is-active') as HTMLElement | null;
+      if (!activeEl) {
+        pill.style.opacity = '0';
+        return;
+      }
+
+      const nextRect = {
+        left: activeEl.offsetLeft,
+        top: activeEl.offsetTop,
+        width: activeEl.offsetWidth,
+        height: activeEl.offsetHeight,
+      };
+
+      const prev = prevPillRectRef.current;
+      prevPillRectRef.current = nextRect;
+
+      pill.style.width = `${nextRect.width}px`;
+      pill.style.height = `${nextRect.height}px`;
+      pill.style.transform = `translate3d(${nextRect.left}px, ${nextRect.top}px, 0)`;
+      pill.style.opacity = '1';
+
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!animate || reduced || !prev) return;
+      if (Math.abs(prev.top - nextRect.top) < 1 && Math.abs(prev.left - nextRect.left) < 1) return;
+
+      const dy = prev.top - nextRect.top;
+      const dx = prev.left - nextRect.left;
+      const stretchY = Math.min(1.24, 1 + Math.abs(dy) / 360);
+
+      pill.animate(
+        [
+          {
+            transform: `translate3d(${prev.left}px, ${prev.top}px, 0) scaleY(1)`,
+            width: `${prev.width}px`,
+            height: `${prev.height}px`,
+          },
+          {
+            transform: `translate3d(${(prev.left + nextRect.left) / 2}px, ${(prev.top + nextRect.top) / 2}px, 0) scaleY(${stretchY})`,
+            width: `${(prev.width + nextRect.width) / 2}px`,
+            height: `${nextRect.height}px`,
+            offset: 0.42,
+          },
+          {
+            transform: `translate3d(${nextRect.left}px, ${nextRect.top}px, 0) scaleY(1)`,
+            width: `${nextRect.width}px`,
+            height: `${nextRect.height}px`,
+          },
+        ],
+        {
+          duration: 380,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        }
+      );
+
+      // Subtle bounce on destination nav icon (Crestly Fo)
+      const svg = activeEl.querySelector('svg');
+      if (svg && !dx) {
+        svg.animate([{ transform: 'scale(0.72)' }, { transform: 'scale(1)' }], {
+          duration: 520,
+          easing: 'cubic-bezier(0.34, 1.75, 0.64, 1)',
+        });
+      }
+    };
+
+    updatePill(true);
+    const onResize = () => updatePill(false);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [section, sidebarRail]);
 
   const totalForMode = focusLengths[timerMode] * 60;
   const pct = totalForMode > 0 ? Math.max(0, Math.min(1, 1 - secondsLeft / totalForMode)) : 0;
@@ -130,7 +210,8 @@ export const Sidebar: React.FC = () => {
         </button>
       </div>
 
-      <div className="side__scroll">
+      <div className="side__scroll" ref={navScrollRef}>
+        <span className="snav__pill" ref={pillRef} aria-hidden="true" />
         <nav className="snav__group" aria-label="Main">
           <div className="snav__label">YOUR DAY</div>
           {yourDayItems.map((item) => {
@@ -145,12 +226,7 @@ export const Sidebar: React.FC = () => {
                 title={sidebarRail ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
-                  const el = e.currentTarget;
-                  el.classList.add('is-tapped');
-                  setTimeout(() => {
-                    navigate(item.path);
-                    setTimeout(() => el.classList.remove('is-tapped'), 200);
-                  }, 180);
+                  navigate(item.path);
                 }}
               >
                 <Icon size={17} strokeWidth={1.9} />
@@ -181,12 +257,7 @@ export const Sidebar: React.FC = () => {
                 title={sidebarRail ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
-                  const el = e.currentTarget;
-                  el.classList.add('is-tapped');
-                  setTimeout(() => {
-                    navigate(item.path);
-                    setTimeout(() => el.classList.remove('is-tapped'), 200);
-                  }, 180);
+                  navigate(item.path);
                 }}
               >
                 <Icon size={17} strokeWidth={1.9} />
@@ -210,12 +281,7 @@ export const Sidebar: React.FC = () => {
                 title={sidebarRail ? item.label : undefined}
                 onClick={(e) => {
                   e.preventDefault();
-                  const el = e.currentTarget;
-                  el.classList.add('is-tapped');
-                  setTimeout(() => {
-                    navigate(item.path);
-                    setTimeout(() => el.classList.remove('is-tapped'), 200);
-                  }, 180);
+                  navigate(item.path);
                 }}
               >
                 <Icon size={17} strokeWidth={1.9} />

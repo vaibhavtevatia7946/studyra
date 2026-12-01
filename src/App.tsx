@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { CrestlyProvider, useCrestly } from './context/CrestlyContext';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
@@ -16,6 +16,115 @@ import { HelpPage } from './pages/HelpPage';
 
 const CrestlyShell: React.FC = () => {
   const { route } = useCrestly();
+  const shellRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+
+  // Initial page refresh entrance for sidebar & topbar (Crestly-style)
+  useLayoutEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const shell = shellRef.current;
+    if (!shell) return;
+    const side = shell.querySelector('.side');
+    const top = shell.querySelector('.top');
+    const footCopy = shell.querySelector('.site-copy');
+
+    side?.animate(
+      [
+        { opacity: 0, transform: 'translateX(-14px)' },
+        { opacity: 1, transform: 'translateX(0)' },
+      ],
+      { duration: 600, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
+    );
+    top?.animate(
+      [
+        { opacity: 0, transform: 'translateY(-10px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ],
+      { duration: 550, delay: 60, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
+    );
+    footCopy?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 600,
+      delay: 650,
+      easing: 'ease-out',
+      fill: 'backwards',
+    });
+  }, []);
+
+  // Staggered card & row entrance on refresh and page switches (Crestly Eo / Do)
+  useLayoutEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const main = mainRef.current;
+    if (!main) return;
+
+    const cards = Array.from(main.querySelectorAll('.card, .page-head'));
+    cards.forEach((card, idx) => {
+      card.animate(
+        [
+          { opacity: 0, transform: 'translateY(18px) scale(0.988)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' },
+        ],
+        {
+          duration: 750,
+          delay: Math.min(idx * 50, 500),
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          fill: 'backwards',
+        }
+      );
+    });
+
+    const rows = Array.from(main.querySelectorAll('.goal-row, .plan-row, .cal-day, .waking-foot'));
+    rows.forEach((row, idx) => {
+      if (row.classList.contains('waking-foot')) {
+        row.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 600,
+          delay: 620,
+          easing: 'ease-out',
+          fill: 'backwards',
+        });
+      } else {
+        row.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 420,
+          delay: 280 + Math.min(idx * 10, 320),
+          easing: 'ease-out',
+          fill: 'backwards',
+        });
+      }
+    });
+  }, [route]);
+
+  // Global Crestly button & icon spring animation (Fo)
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest('button, a.snav__item, [role="button"]') as HTMLElement | null;
+      if (!btn) return;
+
+      const svg = btn.querySelector('svg');
+      if (svg) {
+        svg.animate([{ transform: 'scale(0.7)' }, { transform: 'scale(1)' }], {
+          duration: 550,
+          easing: 'cubic-bezier(0.34, 1.75, 0.64, 1)',
+        });
+      }
+      if (
+        btn.classList.contains('btn') ||
+        btn.classList.contains('pill-btn') ||
+        btn.classList.contains('chip') ||
+        btn.classList.contains('top__icon') ||
+        btn.classList.contains('icon-btn') ||
+        btn.classList.contains('stepper-btn') ||
+        btn.classList.contains('search-pill')
+      ) {
+        btn.animate([{ transform: 'scale(0.93)' }, { transform: 'scale(1)' }], {
+          duration: 420,
+          easing: 'cubic-bezier(0.34, 1.65, 0.64, 1)',
+        });
+      }
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   const renderPage = () => {
     if (route.startsWith('/focus')) return <FocusPage />;
@@ -38,11 +147,11 @@ const CrestlyShell: React.FC = () => {
         <div className="backdrop__veil" />
       </div>
 
-      <div className="shell">
+      <div className="shell" ref={shellRef}>
         <Sidebar />
         <div className="main-col">
           <Topbar />
-          <main style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
+          <main ref={mainRef} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
             {renderPage()}
           </main>
           <footer className="site-copy glass" aria-label="Copyright notice">
