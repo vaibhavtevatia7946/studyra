@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   Play,
@@ -11,6 +11,9 @@ import {
   Flame,
   Clock,
   Sliders,
+  Plus,
+  Music,
+  Trash2,
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useCrestly } from '../context/CrestlyContext';
@@ -41,6 +44,7 @@ const SOUNDS: Array<{ id: SoundId; title: string; img: string }> = [
   { id: 'wind', title: 'Alpine wind', img: '/photos/sound-wind.svg' },
   { id: 'night', title: 'Night crickets', img: '/photos/sound-night.svg' },
   { id: 'brown', title: 'Brown noise', img: '/photos/sound-brown.svg' },
+  { id: 'space', title: 'Deep space', img: '/photos/sound-space.svg' },
 ];
 
 export const FocusPage: React.FC = () => {
@@ -66,8 +70,13 @@ export const FocusPage: React.FC = () => {
     toggleSound,
     soundVolume,
     setSoundVolume,
+    customTracks,
+    addCustomTrack,
+    deleteCustomTrack,
     exportSessionsCsv,
   } = useCrestly();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const tab = route.endsWith('/sessions')
     ? 'sessions'
@@ -484,6 +493,17 @@ export const FocusPage: React.FC = () => {
 
       {tab === 'sounds' && (
         <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void addCustomTrack(f);
+              e.target.value = '';
+            }}
+          />
           <div className="grid-4">
             {SOUNDS.map((snd) => {
               const active = playingSound === snd.id;
@@ -525,6 +545,100 @@ export const FocusPage: React.FC = () => {
                 </button>
               );
             })}
+
+            {customTracks.map((trk) => {
+              const active = playingSound === trk.id;
+              return (
+                <div
+                  key={trk.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleSound(trk.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleSound(trk.id);
+                    }
+                  }}
+                  className="card glass"
+                  style={{
+                    padding: 0,
+                    overflow: 'hidden',
+                    minHeight: 205,
+                    border: active ? '2px solid var(--accent)' : '0',
+                    textAlign: 'left',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                    background: 'radial-gradient(circle at 70% 25%, rgba(242, 192, 114, 0.25), rgba(10, 15, 22, 0.92))',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, position: 'relative', zIndex: 1 }}>
+                    <span className="pill" style={{ fontSize: 10, padding: '3px 8px', background: 'rgba(255,255,255,0.1)', color: '#f3f6f2' }}>
+                      <Music size={11} style={{ marginRight: 4 }} />
+                      CUSTOM
+                    </span>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Remove ${trk.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void deleteCustomTrack(trk.id);
+                      }}
+                      style={{ width: 28, height: 28, background: 'rgba(0,0,0,0.4)', color: '#f3f6f2' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                  <div style={{ position: 'relative', zIndex: 1, padding: 16, color: '#f3f6f2' }}>
+                    <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {trk.title}
+                    </div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: active ? '#7fd89c' : 'rgba(243,246,242,0.75)', marginTop: 2 }}>
+                      {active ? 'Playing · Tap to pause' : 'Tap to play'}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="card glass"
+              style={{
+                minHeight: 205,
+                border: '1.5px dashed var(--line-2)',
+                background: 'var(--card-2)',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                textAlign: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '50%',
+                  background: 'var(--accent-soft)',
+                  color: 'var(--accent-text)',
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <Plus size={18} />
+              </div>
+              <div style={{ fontSize: 'var(--fs-md)', fontWeight: 600 }}>Add custom audio</div>
+              <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
+                MP3, WAV, M4A · Saved locally
+              </div>
+            </button>
           </div>
 
           <div className="card glass">

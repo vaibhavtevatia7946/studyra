@@ -1,12 +1,14 @@
 // Live procedural Web Audio API soundscapes from filtered noise
 
-export type SoundId = 'rain' | 'forest' | 'stream' | 'fire' | 'waves' | 'wind' | 'night' | 'brown';
+export type BuiltinSoundId = 'rain' | 'forest' | 'stream' | 'fire' | 'waves' | 'wind' | 'night' | 'brown' | 'space';
+export type SoundId = BuiltinSoundId | string;
 
 class SoundscapeEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private activeNodes: AudioNode[] = [];
   private crackleTimer: number | null = null;
+  private customAudio: HTMLAudioElement | null = null;
   private playing: SoundId | null = null;
   private volume = 0.5;
 
@@ -60,6 +62,11 @@ class SoundscapeEngine {
     if (this.crackleTimer !== null) {
       window.clearInterval(this.crackleTimer);
       this.crackleTimer = null;
+    }
+    if (this.customAudio) {
+      this.customAudio.pause();
+      this.customAudio.src = '';
+      this.customAudio = null;
     }
     for (const node of this.activeNodes) {
       try {
@@ -199,6 +206,43 @@ class SoundscapeEngine {
         osc.start(t);
         osc.stop(t + 0.1);
       }, 360);
+    } else if (id === 'space') {
+      // Cosmic organ pad: warm detuned fifths + slow swell + sub bass
+      const padGain = ctx.createGain();
+      padGain.gain.value = 0.16;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 620;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.08;
+      const lfoFilter = ctx.createGain();
+      lfoFilter.gain.value = 260;
+      lfo.connect(lfoFilter);
+      lfoFilter.connect(lp.frequency);
+      lp.connect(padGain);
+      padGain.connect(this.masterGain);
+
+      const freqs = [55, 110, 164.81, 220, 246.94, 329.63]; // A1, A2, E3, A3, B3, E4
+      const oscs: AudioNode[] = [];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.value = f + (idx % 3 - 1) * 0.35;
+        const g = ctx.createGain();
+        g.gain.value = idx === 0 ? 0.35 : 0.16;
+        osc.connect(g);
+        g.connect(lp);
+        osc.start();
+        oscs.push(osc, g);
+      });
+      lfo.start();
+      src.buffer = this.createNoiseBuffer(ctx, 'brown', 4);
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.value = 0.08;
+      src.connect(noiseGain);
+      noiseGain.connect(lp);
+      src.start();
+      this.activeNodes.push(src, noiseGain, lp, padGain, lfo, lfoFilter, ...oscs);
     } else if (id === 'brown') {
       src.buffer = this.createNoiseBuffer(ctx, 'brown', 6);
       const lp = ctx.createBiquadFilter();
@@ -242,8 +286,26 @@ class SoundscapeEngine {
     return id;
   }
 
+  public playCustom(id: string, objectUrl: string): SoundId | null {
+    if (this.playing === id) {
+      this.stop();
+      return null;
+    }
+    this.stop();
+    const audio = new Audio(objectUrl);
+    audio.loop = true;
+    audio.volume = this.volume;
+    void audio.play().catch(() => {});
+    this.customAudio = audio;
+    this.playing = id;
+    return id;
+  }
+
   public setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
+    if (this.customAudio) {
+      this.customAudio.volume = this.volume;
+    }
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.volume * 0.45, this.ctx.currentTime, 0.04);
     }

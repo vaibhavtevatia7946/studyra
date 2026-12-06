@@ -16,7 +16,14 @@ import {
 } from '../types/crestly';
 import { buildInitialState, PALETTES, QUOTES } from '../data/seedData';
 import { SoundId, soundEngine } from '../audio/soundscapes';
+import { listCustomTracks, removeCustomTrack, saveCustomTrack } from '../audio/customTracks';
 import { formatShortDay, formatTime24, getTodayIso } from '../utils/date';
+
+export interface CustomTrackView {
+  id: string;
+  title: string;
+  url: string;
+}
 
 const STORAGE_KEY = 'studyra-state-v3';
 const LEGACY_STORAGE_KEY = 'studyra-state-v2';
@@ -54,6 +61,9 @@ interface CrestlyContextValue {
   toggleSound: (id: SoundId) => void;
   soundVolume: number;
   setSoundVolume: (vol: number) => void;
+  customTracks: CustomTrackView[];
+  addCustomTrack: (file: File) => Promise<void>;
+  deleteCustomTrack: (id: string) => Promise<void>;
   // Global modals
   searchOpen: boolean;
   setSearchOpen: (v: boolean) => void;
@@ -204,6 +214,20 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Soundscape state
   const [playingSound, setPlayingSound] = useState<SoundId | null>(null);
   const [soundVolume, setSoundVolumeState] = useState(0.5);
+  const [customTracks, setCustomTracks] = useState<CustomTrackView[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    listCustomTracks().then((rows) => {
+      if (!mounted) return;
+      setCustomTracks(
+        rows.map((r) => ({ id: r.id, title: r.title, url: URL.createObjectURL(r.blob) }))
+      );
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Overlays
   const [searchOpen, setSearchOpen] = useState(false);
@@ -472,8 +496,32 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const toggleSound = (id: SoundId) => {
-    const next = soundEngine.play(id);
+    const custom = customTracks.find((t) => t.id === id);
+    const next = custom ? soundEngine.playCustom(id, custom.url) : soundEngine.play(id);
     setPlayingSound(next);
+  };
+
+  const addCustomTrack = async (file: File) => {
+    const id = `custom-${Date.now()}`;
+    const title = file.name.replace(/\.[^.]+$/, '') || 'Custom audio';
+    await saveCustomTrack({ id, title, blob: file, createdAt: Date.now() });
+    const url = URL.createObjectURL(file);
+    setCustomTracks((prev) => [...prev, { id, title, url }]);
+    const next = soundEngine.playCustom(id, url);
+    setPlayingSound(next);
+    showToast(`Added "${title}"`);
+  };
+
+  const deleteCustomTrack = async (id: string) => {
+    if (playingSound === id) {
+      soundEngine.stop();
+      setPlayingSound(null);
+    }
+    const target = customTracks.find((t) => t.id === id);
+    if (target) URL.revokeObjectURL(target.url);
+    await removeCustomTrack(id);
+    setCustomTracks((prev) => prev.filter((t) => t.id !== id));
+    showToast('Removed audio track');
   };
 
   const setSoundVolume = (vol: number) => {
@@ -875,6 +923,9 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleSound,
     soundVolume,
     setSoundVolume,
+    customTracks,
+    addCustomTrack,
+    deleteCustomTrack,
     searchOpen,
     setSearchOpen,
     shortcutsOpen,
