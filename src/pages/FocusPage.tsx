@@ -14,9 +14,10 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useCrestly } from '../context/CrestlyContext';
-import { AREA_META, DEMO_TODAY, FOCUS_TASKS } from '../data/seedData';
+import { AREA_META, FOCUS_TASKS } from '../data/seedData';
 import { Area, TimerMode } from '../types/crestly';
 import { SoundId } from '../audio/soundscapes';
+import { addDays } from '../utils/date';
 
 function formatMMSS(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -31,11 +32,6 @@ function formatHm(totalMinutes: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
-function addDays(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
-}
-
 const SOUNDS: Array<{ id: SoundId; title: string; img: string }> = [
   { id: 'rain', title: 'Soft rain', img: '/photos/sound-rain.jpg' },
   { id: 'forest', title: 'Pine forest', img: '/photos/sound-forest.jpg' },
@@ -46,6 +42,7 @@ const SOUNDS: Array<{ id: SoundId; title: string; img: string }> = [
 export const FocusPage: React.FC = () => {
   const {
     state,
+    todayIso,
     route,
     navigate,
     timerMode,
@@ -83,21 +80,21 @@ export const FocusPage: React.FC = () => {
   const ringCirc = 2 * Math.PI * ringR;
 
   const weekMins = useMemo(() => {
-    const cutoff = addDays(DEMO_TODAY, -7);
+    const cutoff = addDays(todayIso, -7);
     return state.focusSessions
       .filter((s) => s.date >= cutoff)
       .reduce((sum, s) => sum + s.durationMinutes, 0);
-  }, [state.focusSessions]);
+  }, [state.focusSessions, todayIso]);
 
   const upNext = state.blocks
-    .filter((b) => b.date === DEMO_TODAY)
+    .filter((b) => b.date === todayIso)
     .sort((a, b) => a.startHour - b.startHour)[0];
 
   const chartDays = useMemo(() => {
     const out: Array<{ date: string; dow: string; mins: number }> = [];
     const dowNames = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
     for (let i = rangeDays - 1; i >= 0; i--) {
-      const dt = addDays(DEMO_TODAY, -i);
+      const dt = addDays(todayIso, -i);
       const mins = state.focusSessions
         .filter((s) => s.date === dt)
         .reduce((acc, s) => acc + s.durationMinutes, 0);
@@ -105,12 +102,12 @@ export const FocusPage: React.FC = () => {
       out.push({ date: dt, dow: dowNames[dObj.getUTCDay()], mins });
     }
     return out;
-  }, [rangeDays, state.focusSessions]);
+  }, [rangeDays, state.focusSessions, todayIso]);
 
   const totalRangeMins = chartDays.reduce((a, b) => a + b.mins, 0);
   const maxDay = chartDays.reduce(
     (best, cur) => (cur.mins > best.mins ? cur : best),
-    chartDays[0] || { date: DEMO_TODAY, dow: 'Tu', mins: 0 }
+    chartDays[0] || { date: todayIso, dow: 'Tu', mins: 0 }
   );
 
   const filteredSessions = useMemo(() => {
@@ -420,7 +417,7 @@ export const FocusPage: React.FC = () => {
                         transition: 'height 0.25s var(--ease)',
                       }}
                     />
-                    <span style={{ fontSize: 11, color: d.date === DEMO_TODAY ? 'var(--ink)' : 'var(--muted)' }}>
+                    <span style={{ fontSize: 11, color: d.date === todayIso ? 'var(--ink)' : 'var(--muted)' }}>
                       {d.dow}
                     </span>
                   </div>

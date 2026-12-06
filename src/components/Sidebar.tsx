@@ -97,7 +97,9 @@ export const Sidebar: React.FC = () => {
       pill.style.transform = `translate3d(${nextRect.left}px, ${nextRect.top}px, 0)`;
       pill.style.opacity = '1';
 
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const reduced =
+        state.appearance.motion === 'calm' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       if (!animate || reduced || !prev) return;
       if (Math.abs(prev.top - nextRect.top) < 1 && Math.abs(prev.left - nextRect.left) < 1) return;
 
@@ -144,7 +146,7 @@ export const Sidebar: React.FC = () => {
     const onResize = () => updatePill(false);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [section, sidebarRail]);
+  }, [section, sidebarRail, state.appearance.motion]);
 
   const totalForMode = focusLengths[timerMode] * 60;
   const pct = totalForMode > 0 ? Math.max(0, Math.min(1, 1 - secondsLeft / totalForMode)) : 0;

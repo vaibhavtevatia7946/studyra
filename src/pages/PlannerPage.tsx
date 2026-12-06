@@ -11,13 +11,9 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useCrestly } from '../context/CrestlyContext';
-import { AREA_META, DEMO_TODAY } from '../data/seedData';
+import { AREA_META } from '../data/seedData';
 import { Area } from '../types/crestly';
-
-function addDays(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
-}
+import { addDays, formatTime24 } from '../utils/date';
 
 function formatHourRange(startHour: number, durationMinutes: number): string {
   const startTotal = Math.round(startHour * 60);
@@ -29,6 +25,8 @@ function formatHourRange(startHour: number, durationMinutes: number): string {
 export const PlannerPage: React.FC = () => {
   const {
     state,
+    now,
+    todayIso,
     route,
     navigate,
     setNewModal,
@@ -42,8 +40,13 @@ export const PlannerPage: React.FC = () => {
     ? 'month'
     : 'day';
 
-  const [selectedDate, setSelectedDate] = useState(DEMO_TODAY);
-  const [monthCursor, setMonthCursor] = useState({ year: 2026, month: 10 });
+  const [selectedDate, setSelectedDate] = useState(todayIso);
+  const [monthCursor, setMonthCursor] = useState(() => ({
+    year: now.getFullYear(),
+    month: now.getMonth(),
+  }));
+  const nowHour = now.getHours() + now.getMinutes() / 60;
+  const nowLabel = formatTime24(now);
 
   const dayBlocks = useMemo(
     () =>
@@ -155,7 +158,7 @@ export const PlannerPage: React.FC = () => {
                 <button type="button" className="icon-btn" onClick={() => setSelectedDate(addDays(selectedDate, 1))}>
                   <ChevronRight size={16} />
                 </button>
-                <button type="button" className="btn btn--sm" onClick={() => setSelectedDate(DEMO_TODAY)}>
+                <button type="button" className="btn btn--sm" onClick={() => setSelectedDate(todayIso)}>
                   Today
                 </button>
               </div>
@@ -183,14 +186,14 @@ export const PlannerPage: React.FC = () => {
                 </div>
               ))}
 
-              {/* Now line at 06:47 */}
-              {selectedDate === DEMO_TODAY && (
+              {/* Live Now line */}
+              {selectedDate === todayIso && nowHour >= 5 && nowHour <= 22.5 && (
                 <div
                   style={{
                     position: 'absolute',
                     left: 52,
                     right: 0,
-                    top: (6.78 - 5) * pxPerHour,
+                    top: (nowHour - 5) * pxPerHour,
                     borderTop: '2px solid var(--accent)',
                     zIndex: 5,
                     pointerEvents: 'none',
@@ -209,7 +212,7 @@ export const PlannerPage: React.FC = () => {
                       fontWeight: 700,
                     }}
                   >
-                    06:47
+                    {nowLabel}
                   </span>
                 </div>
               )}
@@ -297,7 +300,7 @@ export const PlannerPage: React.FC = () => {
                         {formatHourRange(b.startHour, b.durationMinutes)} · {b.durationMinutes} min
                       </div>
                     </div>
-                    {idx === 0 && selectedDate === DEMO_TODAY && <span className="now-pill">Now</span>}
+                    {idx === 0 && selectedDate === todayIso && <span className="now-pill">Now</span>}
                   </div>
                 ))}
               </div>
@@ -361,12 +364,20 @@ export const PlannerPage: React.FC = () => {
             <button type="button" className="icon-btn" onClick={() => setSelectedDate(addDays(selectedDate, -7))}>
               <ChevronLeft size={16} />
             </button>
-            <strong style={{ fontSize: 'var(--fs-md)' }}>Week of Mon {weekDates[0].dayNum} Nov</strong>
+            <strong style={{ fontSize: 'var(--fs-md)' }}>
+              Week of{' '}
+              {new Date(`${weekDates[0].iso}T00:00:00Z`).toLocaleDateString('en-US', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                timeZone: 'UTC',
+              })}
+            </strong>
             <div style={{ display: 'flex', gap: 6 }}>
               <button type="button" className="icon-btn" onClick={() => setSelectedDate(addDays(selectedDate, 7))}>
                 <ChevronRight size={16} />
               </button>
-              <button type="button" className="btn btn--sm" onClick={() => setSelectedDate(DEMO_TODAY)}>
+              <button type="button" className="btn btn--sm" onClick={() => setSelectedDate(todayIso)}>
                 Today
               </button>
             </div>
@@ -374,7 +385,7 @@ export const PlannerPage: React.FC = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(120px, 1fr))', gap: 10, overflowX: 'auto' }}>
             {weekDates.map((wd) => {
-              const isToday = wd.iso === DEMO_TODAY;
+              const isToday = wd.iso === todayIso;
               const list = state.blocks
                 .filter((b) => b.date === wd.iso)
                 .sort((a, b) => a.startHour - b.startHour);
@@ -470,7 +481,7 @@ export const PlannerPage: React.FC = () => {
               </div>
             ))}
             {monthCells.map((cell) => {
-              const isToday = cell.iso === DEMO_TODAY;
+              const isToday = cell.iso === todayIso;
               return (
                 <button
                   key={cell.iso}

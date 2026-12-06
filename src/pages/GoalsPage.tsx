@@ -4,10 +4,12 @@ import { PageHeader } from '../components/PageHeader';
 import { useCrestly } from '../context/CrestlyContext';
 import { AREA_META } from '../data/seedData';
 import { Area } from '../types/crestly';
+import { addDays, formatDueDate } from '../utils/date';
 
 export const GoalsPage: React.FC = () => {
   const {
     state,
+    todayIso,
     route,
     navigate,
     toggleGoalDone,
@@ -29,7 +31,7 @@ export const GoalsPage: React.FC = () => {
   const [msFormOpen, setMsFormOpen] = useState(false);
   const [msTitle, setMsTitle] = useState('');
   const [msArea, setMsArea] = useState<Area>('work');
-  const [msDue, setMsDue] = useState('30 Jun 2027');
+  const [msDue, setMsDue] = useState(() => formatDueDate(addDays(todayIso, 180)));
 
   const openDaily = state.dailyGoals.filter((g) => !g.done).length;
   const openWeekly = state.weeklyGoals.filter((g) => !g.done).length;

@@ -1,9 +1,75 @@
-import React, { useMemo, useState } from 'react';
-import { Download, RotateCcw } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Download, Eye, RotateCcw, Sparkles } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { PageHeader } from '../components/PageHeader';
 import { PALETTES } from '../data/seedData';
 import { PaletteName, ThemePreference } from '../types/crestly';
+
+interface ColorRowProps {
+  label: string;
+  desc: string;
+  value: string;
+  pickerLabel: string;
+  hexLabel: string;
+  onChange: (hex: string) => void;
+}
+
+const ColorRow: React.FC<ColorRowProps> = ({
+  label,
+  desc,
+  value,
+  pickerLabel,
+  hexLabel,
+  onChange,
+}) => {
+  const [draft, setDraft] = useState(value);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  const handleTextChange = (raw: string) => {
+    setDraft(raw);
+    const cleaned = raw.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+      onChange(`#${cleaned.toLowerCase()}`);
+    }
+  };
+
+  return (
+    <div className="arow">
+      <span className="arow__label">
+        <b>{label}</b>
+        <small>{desc}</small>
+      </span>
+      <span className="arow__ctl">
+        <div className="hexin">
+          <label className="swatch" title={pickerLabel} aria-label={pickerLabel} style={{ background: value }}>
+            <input
+              type="color"
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          </label>
+          <input
+            type="text"
+            className="hexin__text"
+            aria-label={hexLabel}
+            value={draft}
+            onChange={(e) => handleTextChange(e.target.value)}
+            onBlur={() => setDraft(value)}
+            spellCheck={false}
+          />
+        </div>
+      </span>
+    </div>
+  );
+};
+
+function rangeBg(val: number, min: number, max: number): string {
+  const pct = max > min ? Math.round(((val - min) / (max - min)) * 100) : 0;
+  return `linear-gradient(to right, var(--accent) 0%, var(--accent) ${pct}%, var(--well) ${pct}%, var(--well) 100%)`;
+}
 
 export const SettingsPage: React.FC = () => {
   const {
@@ -40,6 +106,17 @@ export const SettingsPage: React.FC = () => {
   const [wakeTime, setWakeTime] = useState(state.profile.wakeTime);
   const [bedTime, setBedTime] = useState(state.profile.bedTime);
   const [bio, setBio] = useState(state.profile.bio);
+  const [previewMode, setPreviewMode] = useState<'pomodoro' | 'short'>('pomodoro');
+  const [previewInput, setPreviewInput] = useState('');
+
+  useEffect(() => {
+    setName(state.profile.name);
+    setEmail(state.profile.email);
+    setCity(state.profile.city);
+    setWakeTime(state.profile.wakeTime);
+    setBedTime(state.profile.bedTime);
+    setBio(state.profile.bio);
+  }, [state.profile]);
 
   const a = state.appearance;
   const r = state.reminders;
@@ -116,242 +193,372 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {activeTab === 'appearance' && (
-        <div className="grid-2" style={{ alignItems: 'start' }}>
-          <section className="card glass" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="card-head" style={{ marginBottom: 0 }}>
-              <h2>Appearance</h2>
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
-                Change a setting and the whole app follows.
+        <div className="appear">
+          <section className="card glass appear__card" data-lift="true" aria-label="Appearance">
+            <div className="card-head" style={{ marginBottom: 4 }}>
+              <span className="card-kicker">
+                <Sparkles size={13} style={{ color: 'var(--accent)' }} />
+                APPEARANCE
               </span>
             </div>
 
-            <div className="field">
-              <span>Theme · System follows your device</span>
-              <div className="chips">
-                {(['light', 'dark', 'system'] as ThemePreference[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`chip ${a.theme === t ? 'is-active' : ''}`}
-                    onClick={() => updateAppearance({ theme: t })}
-                  >
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
-                  </button>
-                ))}
-              </div>
+            <div className="arow">
+              <span className="arow__label">
+                <b>Theme</b>
+                <small>System follows your device</small>
+              </span>
+              <span className="arow__ctl">
+                <div className="aseg" role="radiogroup" aria-label="Theme">
+                  {(['light', 'dark', 'system'] as ThemePreference[]).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="radio"
+                      aria-checked={a.theme === t}
+                      className={a.theme === t ? 'is-active' : ''}
+                      onClick={() => updateAppearance({ theme: t })}
+                    >
+                      {t.charAt(0).toUpperCase() + t.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </span>
             </div>
 
-            <div className="field">
-              <span>Palette · Each one is checked for contrast in both themes</span>
-              <div className="chips">
-                {(Object.keys(PALETTES) as PaletteName[]).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`chip ${a.palette === p ? 'is-active' : ''}`}
-                    onClick={() =>
-                      updateAppearance({
-                        palette: p,
-                        primary: PALETTES[p].primary,
-                        secondary: PALETTES[p].secondary,
-                        tint: PALETTES[p].tint,
-                      })
-                    }
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
+            <div className="arow arow--stack">
+              <span className="arow__label">
+                <b>Palette</b>
+                <small>Each one is checked for contrast in both themes</small>
+              </span>
+              <span className="presets">
+                {(Object.keys(PALETTES) as PaletteName[]).map((p) => {
+                  const pal = PALETTES[p];
+                  const active = a.palette === p;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      className="preset"
+                      aria-pressed={active}
+                      onClick={() =>
+                        updateAppearance({
+                          palette: p,
+                          primary: pal.primary,
+                          secondary: pal.secondary,
+                          tint: pal.tint,
+                        })
+                      }
+                    >
+                      <span className="preset__dots">
+                        <i title={`Primary ${pal.primary}`} style={{ background: pal.primary }} />
+                        <i title={`Secondary ${pal.secondary}`} style={{ background: pal.secondary }} />
+                      </span>
+                      <span>{p}</span>
+                    </button>
+                  );
+                })}
+              </span>
             </div>
 
-            <div className="grid-3" style={{ gap: 10 }}>
-              <label className="field">
-                <span>Primary</span>
+            <ColorRow
+              label="Primary"
+              desc="Buttons, the active page, focus, chart 1"
+              value={a.primary}
+              pickerLabel="Pick primary colour"
+              hexLabel="Primary hex"
+              onChange={(hex) => updateAppearance({ primary: hex })}
+            />
+
+            <ColorRow
+              label="Secondary"
+              desc="Water, breaks, links, chart 2"
+              value={a.secondary}
+              pickerLabel="Pick secondary colour"
+              hexLabel="Secondary hex"
+              onChange={(hex) => updateAppearance({ secondary: hex })}
+            />
+
+            <ColorRow
+              label="Tint"
+              desc="The glass hue — kept soft so text stays readable"
+              value={a.tint}
+              pickerLabel="Pick tint colour"
+              hexLabel="Tint hex"
+              onChange={(hex) => updateAppearance({ tint: hex })}
+            />
+
+            <div className="arow">
+              <span className="arow__label">
+                <b>Text size</b>
+                <small>Every label and figure scales</small>
+              </span>
+              <span className="arow__ctl">
+                <div className="aseg" role="radiogroup" aria-label="Text size">
+                  {(['S', 'M', 'L', 'XL'] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      role="radio"
+                      aria-checked={a.textSize === sz}
+                      className={a.textSize === sz ? 'is-active' : ''}
+                      onClick={() => updateAppearance({ textSize: sz })}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </span>
+            </div>
+
+            <div className="arow">
+              <span className="arow__label">
+                <b>Glow</b>
+                <small>A soft halo on the main button and active page</small>
+              </span>
+              <span className="arow__ctl arow__ctl--range">
                 <input
-                  type="color"
-                  value={a.primary}
-                  onChange={(e) => updateAppearance({ primary: e.target.value })}
-                  style={{ width: '100%', height: 34, borderRadius: 8, border: '1px solid var(--line)', background: 'transparent' }}
+                  id="r-glow"
+                  type="range"
+                  className="range-slider"
+                  aria-label="Glow"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={a.glow}
+                  style={{ background: rangeBg(a.glow, 0, 100) }}
+                  onChange={(e) => updateAppearance({ glow: Number(e.target.value) })}
                 />
-              </label>
-              <label className="field">
-                <span>Secondary</span>
-                <input
-                  type="color"
-                  value={a.secondary}
-                  onChange={(e) => updateAppearance({ secondary: e.target.value })}
-                  style={{ width: '100%', height: 34, borderRadius: 8, border: '1px solid var(--line)', background: 'transparent' }}
-                />
-              </label>
-              <label className="field">
-                <span>Tint</span>
-                <input
-                  type="color"
-                  value={a.tint}
-                  onChange={(e) => updateAppearance({ tint: e.target.value })}
-                  style={{ width: '100%', height: 34, borderRadius: 8, border: '1px solid var(--line)', background: 'transparent' }}
-                />
-              </label>
+                <span className="range-val">{a.glow}%</span>
+              </span>
             </div>
 
-            <div className="field">
-              <span>Text size · Every label and figure scales</span>
-              <div className="chips">
-                {(['S', 'M', 'L', 'XL'] as const).map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    className={`chip ${a.textSize === sz ? 'is-active' : ''}`}
-                    onClick={() => updateAppearance({ textSize: sz })}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <label className="field">
-              <span>Glow · A soft halo on the main button and active page ({a.glow}%)</span>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={a.glow}
-                onChange={(e) => updateAppearance({ glow: Number(e.target.value) })}
-              />
-            </label>
-
-            <div className="grid-2" style={{ gap: 10 }}>
-              <div className="field">
-                <span>Heading font</span>
-                <div className="chips">
+            <div className="arow">
+              <span className="arow__label">
+                <b>Heading font</b>
+                <small>Titles and big figures only</small>
+              </span>
+              <span className="arow__ctl">
+                <div className="aseg" role="radiogroup" aria-label="Heading font">
                   {(['Urbanist', 'Oswald'] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
-                      className={`chip ${a.headingFont === f ? 'is-active' : ''}`}
+                      role="radio"
+                      aria-checked={a.headingFont === f}
+                      className={a.headingFont === f ? 'is-active' : ''}
                       onClick={() => updateAppearance({ headingFont: f })}
                     >
                       {f}
                     </button>
                   ))}
                 </div>
-              </div>
+              </span>
+            </div>
 
-              <div className="field">
-                <span>Style</span>
-                <div className="chips">
+            <div className="arow">
+              <span className="arow__label">
+                <b>Style</b>
+                <small>Glass shows the photo through the cards</small>
+              </span>
+              <span className="arow__ctl">
+                <div className="aseg" role="radiogroup" aria-label="Style">
                   {(['glass', 'solid'] as const).map((s) => (
                     <button
                       key={s}
                       type="button"
-                      className={`chip ${a.style === s ? 'is-active' : ''}`}
+                      role="radio"
+                      aria-checked={a.style === s}
+                      className={a.style === s ? 'is-active' : ''}
                       onClick={() => updateAppearance({ style: s })}
                     >
                       {s === 'glass' ? 'Glass' : 'Solid'}
                     </button>
                   ))}
                 </div>
-              </div>
+              </span>
             </div>
 
-            <label className="field">
-              <span>Roundness · Cards, buttons, inputs, menus ({a.roundness}px)</span>
-              <input
-                type="range"
-                min={4}
-                max={24}
-                value={a.roundness}
-                onChange={(e) => updateAppearance({ roundness: Number(e.target.value) })}
-              />
-            </label>
+            <div className="arow">
+              <span className="arow__label">
+                <b>Roundness</b>
+                <small>Cards, buttons, inputs, menus</small>
+              </span>
+              <span className="arow__ctl arow__ctl--range">
+                <input
+                  id="r-roundness"
+                  type="range"
+                  className="range-slider"
+                  aria-label="Roundness"
+                  min={4}
+                  max={24}
+                  step={2}
+                  value={a.roundness}
+                  style={{ background: rangeBg(a.roundness, 4, 24) }}
+                  onChange={(e) => updateAppearance({ roundness: Number(e.target.value) })}
+                />
+                <span className="range-val">{a.roundness}px</span>
+              </span>
+            </div>
 
-            <div className="grid-2" style={{ gap: 10 }}>
-              <div className="field">
-                <span>Density</span>
-                <div className="chips">
+            <div className="arow">
+              <span className="arow__label">
+                <b>Density</b>
+                <small>Compact fits more on a screen</small>
+              </span>
+              <span className="arow__ctl">
+                <div className="aseg" role="radiogroup" aria-label="Density">
                   {(['comfortable', 'compact'] as const).map((d) => (
                     <button
                       key={d}
                       type="button"
-                      className={`chip ${a.density === d ? 'is-active' : ''}`}
+                      role="radio"
+                      aria-checked={a.density === d}
+                      className={a.density === d ? 'is-active' : ''}
                       onClick={() => updateAppearance({ density: d })}
                     >
                       {d === 'comfortable' ? 'Comfortable' : 'Compact'}
                     </button>
                   ))}
                 </div>
-              </div>
+              </span>
+            </div>
 
-              <div className="field">
-                <span>Motion</span>
-                <div className="chips">
+            <div className="arow">
+              <span className="arow__label">
+                <b>Focus ring</b>
+                <small>The outline keyboard users follow</small>
+              </span>
+              <span className="arow__ctl arow__ctl--range">
+                <input
+                  id="r-focus-ring"
+                  type="range"
+                  className="range-slider"
+                  aria-label="Focus ring"
+                  min={1}
+                  max={4}
+                  step={1}
+                  value={a.focusRing}
+                  style={{ background: rangeBg(a.focusRing, 1, 4) }}
+                  onChange={(e) => updateAppearance({ focusRing: Number(e.target.value) })}
+                />
+                <span className="range-val">{a.focusRing}px</span>
+              </span>
+            </div>
+
+            <div className="arow">
+              <span className="arow__label">
+                <b>Motion</b>
+                <small>Calm keeps every change, drops the movement</small>
+              </span>
+              <span className="arow__ctl">
+                <div className="aseg" role="radiogroup" aria-label="Motion">
                   {(['full', 'calm'] as const).map((m) => (
                     <button
                       key={m}
                       type="button"
-                      className={`chip ${a.motion === m ? 'is-active' : ''}`}
+                      role="radio"
+                      aria-checked={a.motion === m}
+                      className={a.motion === m ? 'is-active' : ''}
                       onClick={() => updateAppearance({ motion: m })}
                     >
                       {m === 'full' ? 'Full' : 'Calm'}
                     </button>
                   ))}
                 </div>
-              </div>
+              </span>
             </div>
 
-            <label className="field">
-              <span>Focus ring · The outline keyboard users follow ({a.focusRing}px)</span>
-              <input
-                type="range"
-                min={1}
-                max={4}
-                value={a.focusRing}
-                onChange={(e) => updateAppearance({ focusRing: Number(e.target.value) })}
-              />
-            </label>
+            <div className="arow">
+              <span className="arow__label">
+                <b>Reset</b>
+                <small>Back to Studyra’s own look</small>
+              </span>
+              <span className="arow__ctl">
+                <button type="button" className="btn btn--sm" onClick={resetAppearance}>
+                  <RotateCcw size={13} />
+                  <span>Reset to defaults</span>
+                </button>
+              </span>
+            </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 8, borderTop: '1px solid var(--line)' }}>
-              <span style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>Back to Studyra’s own look</span>
-              <button type="button" className="btn" onClick={resetAppearance}>
-                <RotateCcw className="ico" style={{ width: 14, height: 14 }} />
-                Reset to defaults
-              </button>
+            <div className="appear__foot">
+              Change a setting and the whole app follows.
             </div>
           </section>
 
-          <section className="card glass">
-            <div className="card-head">
-              <h2>Preview</h2>
+          <section className="card glass appear__preview" data-lift="true" aria-label="Live preview">
+            <div className="card-head" style={{ marginBottom: 0 }}>
+              <span className="card-kicker">
+                <Eye size={13} style={{ color: 'var(--accent)' }} />
+                PREVIEW
+              </span>
             </div>
+
+            <div>
+              <h3 className="pv__title">Deep work</h3>
+              <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
+                25 minutes on the onboarding screens
+              </p>
+            </div>
+
+            <div className="pv__bar" aria-hidden="true">
+              {[
+                { h: '50%', bg: 'var(--accent)' },
+                { h: '80%', bg: 'var(--accent-2)' },
+                { h: '35%', bg: 'var(--accent)' },
+                { h: '100%', bg: 'var(--accent-2)' },
+                { h: '65%', bg: 'var(--accent)' },
+                { h: '90%', bg: 'var(--accent-2)' },
+              ].map((bar, idx) => (
+                <i key={idx} style={{ height: bar.h, background: bar.bg }} />
+              ))}
+            </div>
+
             <div
-              style={{
-                padding: 18,
-                borderRadius: 'var(--r-lg)',
-                background: 'var(--card-2)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 14,
-              }}
+              className="progress-track"
+              role="progressbar"
+              aria-label="Preview progress"
+              aria-valuenow={62}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              style={{ height: 6 }}
             >
-              <div>
-                <h3 style={{ margin: 0, fontSize: 'var(--fs-xl)' }}>Deep work</h3>
-                <p style={{ margin: '4px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
-                  25 minutes on the onboarding screens.
-                </p>
-              </div>
-              <div className="chips">
-                <span className="chip is-active">Pomodoro</span>
-                <span className="chip">Short break</span>
-              </div>
-              <div style={{ display: 'flex', gap: 10 }}>
-                <button type="button" className="btn btn--primary">
-                  Start
-                </button>
-                <button type="button" className="btn">
-                  Later
-                </button>
-              </div>
+              <div className="progress-fill" style={{ width: '62%' }} />
+            </div>
+
+            <div className="chips">
+              <button
+                type="button"
+                className={`chip ${previewMode === 'pomodoro' ? 'is-active' : ''}`}
+                onClick={() => setPreviewMode('pomodoro')}
+              >
+                Pomodoro
+              </button>
+              <button
+                type="button"
+                className={`chip ${previewMode === 'short' ? 'is-active' : ''}`}
+                onClick={() => setPreviewMode('short')}
+              >
+                Short break
+              </button>
+            </div>
+
+            <input
+              type="text"
+              className="input"
+              placeholder="An input"
+              aria-label="Preview input"
+              value={previewInput}
+              onChange={(e) => setPreviewInput(e.target.value)}
+            />
+
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button type="button" className="btn btn--primary" onClick={() => setPreviewMode('pomodoro')}>
+                Start
+              </button>
+              <button type="button" className="btn" onClick={() => setPreviewMode('short')}>
+                Later
+              </button>
             </div>
           </section>
         </div>

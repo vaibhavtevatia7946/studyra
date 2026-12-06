@@ -17,8 +17,15 @@ import {
   Quote,
 } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
-import { AREA_META, DEMO_TODAY, QUOTES } from '../data/seedData';
+import { AREA_META, QUOTES } from '../data/seedData';
 import { TimerMode } from '../types/crestly';
+import {
+  addDays,
+  formatLongDate,
+  formatTime12,
+  getGreeting,
+  getWakingProgressPct,
+} from '../utils/date';
 
 function formatMMSS(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -26,14 +33,15 @@ function formatMMSS(sec: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function getLast7Days(): Array<{ date: string; dow: string; isToday: boolean }> {
+function getLast7Days(todayIso: string): Array<{ date: string; dow: string; isToday: boolean }> {
   const letters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  const [y, m, d] = DEMO_TODAY.split('-').map(Number);
   const res: Array<{ date: string; dow: string; isToday: boolean }> = [];
   for (let offset = -6; offset <= 0; offset++) {
-    const dt = new Date(Date.UTC(y, m - 1, d + offset));
+    const date = addDays(todayIso, offset);
+    const [y, m, d] = date.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
     res.push({
-      date: dt.toISOString().slice(0, 10),
+      date,
       dow: letters[dt.getUTCDay()],
       isToday: offset === 0,
     });
@@ -44,6 +52,8 @@ function getLast7Days(): Array<{ date: string; dow: string; isToday: boolean }> 
 export const TodayPage: React.FC = () => {
   const {
     state,
+    now,
+    todayIso,
     navigate,
     nextQuote,
     toggleGoalDone,
@@ -78,18 +88,12 @@ export const TodayPage: React.FC = () => {
     setWaterCount(newCount);
   }
 
-  // Live clock starting at 06:45 AM on Tuesday, 24 November 2026
-  const [elapsedMins, setElapsedMins] = useState(0);
-  useEffect(() => {
-    const t = window.setInterval(() => setElapsedMins((m) => m + 1), 60000);
-    return () => window.clearInterval(t);
-  }, []);
-  const totalMins = 6 * 60 + 45 + elapsedMins;
-  const hh24 = Math.floor(totalMins / 60) % 24;
-  const mm = totalMins % 60;
-  const ampm = hh24 >= 12 ? 'PM' : 'AM';
-  const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12;
-  const clockDisplay = `${String(hh12).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  // Live clock, date, greeting & waking progress
+  const { time: clockDisplay, ampm } = formatTime12(now);
+  const longDate = formatLongDate(todayIso);
+  const greeting = getGreeting(now.getHours());
+  const wakingPct = getWakingProgressPct(now, state.profile.wakeTime, state.profile.bedTime);
+  const nowHour = now.getHours() + now.getMinutes() / 60;
 
   // Weather popover
   const [weatherOpen, setWeatherOpen] = useState(false);
@@ -104,8 +108,11 @@ export const TodayPage: React.FC = () => {
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
 
-  // Calendar state (November 2026 default)
-  const [calMonth, setCalMonth] = useState({ year: 2026, month: 10 }); // 0-indexed: 10 = Nov
+  // Calendar state (current month default)
+  const [calMonth, setCalMonth] = useState(() => ({
+    year: now.getFullYear(),
+    month: now.getMonth(),
+  }));
   const calendarCells = useMemo(() => {
     const first = new Date(Date.UTC(calMonth.year, calMonth.month, 1));
     const startOffset = (first.getUTCDay() + 6) % 7; // Monday = 0
@@ -156,11 +163,11 @@ export const TodayPage: React.FC = () => {
   const ringCirc = 2 * Math.PI * ringR;
 
   // Habits last 7 days
-  const days7 = useMemo(() => getLast7Days(), []);
-  const habitsDoneToday = state.habits.filter((h) => h.history[DEMO_TODAY]).length;
+  const days7 = useMemo(() => getLast7Days(todayIso), [todayIso]);
+  const habitsDoneToday = state.habits.filter((h) => h.history[todayIso]).length;
 
   // Water today
-  const waterToday = state.waterDays.find((w) => w.date === DEMO_TODAY)?.glasses ?? 2;
+  const waterToday = state.waterDays.find((w) => w.date === todayIso)?.glasses ?? 2;
   const waterPct = Math.min(1, waterToday / state.waterGoal);
   const waterR = 24;
   const waterCirc = 2 * Math.PI * waterR;
@@ -169,17 +176,26 @@ export const TodayPage: React.FC = () => {
   const todayBlocks = useMemo(
     () =>
       state.blocks
-        .filter((b) => b.date === DEMO_TODAY)
+        .filter((b) => b.date === todayIso)
         .sort((a, b) => a.startHour - b.startHour),
-    [state.blocks]
+    [state.blocks, todayIso]
   );
 
+  const activeBlockId = useMemo(() => {
+    const ongoing = todayBlocks.find(
+      (b) => nowHour >= b.startHour && nowHour < b.startHour + b.durationMinutes / 60
+    );
+    if (ongoing) return ongoing.id;
+    const upcoming = todayBlocks.find((b) => b.startHour >= nowHour);
+    return upcoming?.id ?? todayBlocks[0]?.id ?? null;
+  }, [todayBlocks, nowHour]);
+
   const quote = QUOTES[state.quoteIndex % QUOTES.length];
-  const firstName = state.profile.name.split(' ')[0] || 'Elif';
+  const firstName = state.profile.name.split(' ')[0] || 'Vaibhav';
 
   // Word-by-word quote entrance + 6s smooth lake zoom (Crestly-style)
   useLayoutEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (state.appearance.motion === 'calm' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const words = quoteBodyRef.current?.querySelectorAll('.qw');
     const baseDelay = quoteFirstMount.current ? 420 : 40;
     words?.forEach((w, idx) => {
@@ -191,15 +207,15 @@ export const TodayPage: React.FC = () => {
       });
     });
     quoteFirstMount.current = false;
-  }, [quote.text]);
+  }, [quote.text, state.appearance.motion]);
 
   useLayoutEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (state.appearance.motion === 'calm' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     photoImgRef.current?.animate(
       [{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
       { duration: 6000, delay: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
     );
-  }, []);
+  }, [state.appearance.motion]);
 
   const shiftMonth = (delta: number) => {
     setCalMonth((prev) => {
@@ -238,13 +254,13 @@ export const TodayPage: React.FC = () => {
             <span className="bigclock__t">{clockDisplay}</span>
             <span className="bigclock__ampm">{ampm}</span>
           </div>
-          <div className="bigclock__date">Tuesday, 24 November 2026</div>
+          <div className="bigclock__date">{longDate}</div>
         </div>
 
         <div className="card glass t-greet" ref={weatherRef}>
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <div>
-              <h2 className="t-greet__hi">Good morning</h2>
+              <h2 className="t-greet__hi">{greeting}</h2>
               <p className="t-greet__sub">Make today count, {firstName}.</p>
             </div>
             <div style={{ position: 'relative' }}>
@@ -357,7 +373,7 @@ export const TodayPage: React.FC = () => {
                 </div>
               ))}
               {calendarCells.map((cell) => {
-                const isToday = cell.date === DEMO_TODAY;
+                const isToday = cell.date === todayIso;
                 return (
                   <button
                     key={cell.date}
@@ -767,11 +783,11 @@ export const TodayPage: React.FC = () => {
           </div>
 
           <div className="plan-list">
-            {todayBlocks.map((b, idx) => {
+            {todayBlocks.map((b) => {
               const h = Math.floor(b.startHour);
               const m = Math.round((b.startHour - h) * 60);
               const timeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-              const isNow = idx === 0;
+              const isNow = b.id === activeBlockId;
               return (
                 <div key={b.id} className="plan-row">
                   <span className="plan-time" style={{ color: isNow ? 'var(--accent-text)' : undefined }}>
@@ -808,13 +824,13 @@ export const TodayPage: React.FC = () => {
       </div>
 
       {/* Footer Strip */}
-      <footer className="waking-foot glass" style={{ marginTop: 'var(--gap)' }} aria-label="2% of your waking day has passed">
+      <footer className="waking-foot glass" style={{ marginTop: 'var(--gap)' }} aria-label={`${wakingPct}% of your waking day has passed`}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
           <Mountain size={15} style={{ color: 'var(--accent)' }} />
           <span>Small steps every day</span>
         </div>
         <div className="progress-track" style={{ flex: 1 }}>
-          <div className="progress-fill" style={{ width: '2.5%' }} />
+          <div className="progress-fill" style={{ width: `${Math.max(2, wakingPct)}%` }} />
         </div>
         <span style={{ flexShrink: 0 }}>big changes over time.</span>
       </footer>

@@ -2,12 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, Edit3, Heart, Plus, Search, Trash2, X } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { PageHeader } from '../components/PageHeader';
-import { DEMO_TODAY, MOOD_LABELS } from '../data/seedData';
+import { MOOD_LABELS } from '../data/seedData';
 import { MoodLevel } from '../types/crestly';
 
 export const JournalPage: React.FC = () => {
   const {
     state,
+    todayIso,
     route,
     navigate,
     setNewModal,
@@ -66,13 +67,13 @@ export const JournalPage: React.FC = () => {
   }, [state.journalEntries, selectedTag, query]);
 
   const hasTodayEntry = useMemo(
-    () => state.journalEntries.some((e) => e.date === DEMO_TODAY),
-    [state.journalEntries],
+    () => state.journalEntries.some((e) => e.date === todayIso),
+    [state.journalEntries, todayIso],
   );
 
   const todayGratitudeCount = useMemo(
-    () => state.gratitudeItems.filter((g) => g.date === DEMO_TODAY).length,
-    [state.gratitudeItems],
+    () => state.gratitudeItems.filter((g) => g.date === todayIso).length,
+    [state.gratitudeItems, todayIso],
   );
 
   const groupedGratitude = useMemo(() => {

@@ -1,15 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart2, Download, Layers, Sparkles, TrendingUp } from 'lucide-react';
+import { BarChart2, CheckSquare, Download, Layers, Moon, Sparkles, Target, Timer, TrendingUp } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { PageHeader } from '../components/PageHeader';
-import { AREA_META, DEMO_TODAY } from '../data/seedData';
+import { AREA_META } from '../data/seedData';
 import { Area } from '../types/crestly';
-
-function addDays(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + delta));
-  return dt.toISOString().slice(0, 10);
-}
+import { addDays, formatShortDay } from '../utils/date';
 
 function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60);
@@ -17,18 +12,6 @@ function formatDuration(minutes: number): string {
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
-}
-
-function formatShortDay(dateStr: string): { dow: string; label: string } {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  const dows = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  const fullDows = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return {
-    dow: dows[dt.getUTCDay()],
-    label: `${fullDows[dt.getUTCDay()]} ${d} ${months[m - 1]}`,
-  };
 }
 
 /** Build a smooth cubic bezier SVG path through points */
@@ -46,17 +29,17 @@ function smoothPath(pts: Array<{ x: number; y: number }>): string {
 }
 
 export const InsightsPage: React.FC = () => {
-  const { state, navigate, exportAllJson } = useCrestly();
+  const { state, todayIso, navigate, exportAllJson } = useCrestly();
   const [range, setRange] = useState<7 | 14 | 28>(7);
   const [hoveredFocusDate, setHoveredFocusDate] = useState<string | null>(null);
 
   const dateList = useMemo(
-    () => Array.from({ length: range }, (_, idx) => addDays(DEMO_TODAY, -(range - 1 - idx))),
-    [range],
+    () => Array.from({ length: range }, (_, idx) => addDays(todayIso, -(range - 1 - idx))),
+    [range, todayIso],
   );
   const prevDateList = useMemo(
-    () => Array.from({ length: range }, (_, idx) => addDays(DEMO_TODAY, -(range * 2 - 1 - idx))),
-    [range],
+    () => Array.from({ length: range }, (_, idx) => addDays(todayIso, -(range * 2 - 1 - idx))),
+    [range, todayIso],
   );
 
   const focusPerDay = useMemo(() => {
@@ -174,12 +157,13 @@ export const InsightsPage: React.FC = () => {
         subtitle="How the days added up — so next week can be a little better."
         action={
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="aseg" role="group" aria-label="Range">
               {([7, 14, 28] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
-                  className={`chip ${range === r ? 'is-active' : ''}`}
+                  aria-pressed={range === r}
+                  className={range === r ? 'is-active' : ''}
                   onClick={() => setRange(r)}
                 >
                   {r} days
@@ -196,7 +180,10 @@ export const InsightsPage: React.FC = () => {
 
       <div className="grid-4">
         <section className="card glass">
-          <div className="card-kicker" style={{ marginBottom: 8 }}>FOCUS</div>
+          <div className="card-kicker" style={{ marginBottom: 8 }}>
+            <Timer size={13} style={{ color: 'var(--accent)' }} />
+            FOCUS
+          </div>
           <div style={{ fontSize: 'var(--fs-3xl)', fontWeight: 700, fontFamily: 'var(--font-head)' }}>
             {formatDuration(totalFocusMins)}
           </div>
@@ -209,7 +196,10 @@ export const InsightsPage: React.FC = () => {
         </section>
 
         <section className="card glass">
-          <div className="card-kicker" style={{ marginBottom: 8 }}>HABITS KEPT</div>
+          <div className="card-kicker" style={{ marginBottom: 8 }}>
+            <CheckSquare size={13} style={{ color: 'var(--accent)' }} />
+            HABITS KEPT
+          </div>
           <div style={{ fontSize: 'var(--fs-3xl)', fontWeight: 700, fontFamily: 'var(--font-head)' }}>
             {habitsKeptPct}%
           </div>
@@ -222,7 +212,10 @@ export const InsightsPage: React.FC = () => {
         </section>
 
         <section className="card glass">
-          <div className="card-kicker" style={{ marginBottom: 8 }}>WEEKLY GOALS</div>
+          <div className="card-kicker" style={{ marginBottom: 8 }}>
+            <Target size={13} style={{ color: 'var(--accent)' }} />
+            WEEKLY GOALS
+          </div>
           <div style={{ fontSize: 'var(--fs-3xl)', fontWeight: 700, fontFamily: 'var(--font-head)' }}>
             {weeklyDone} of {state.weeklyGoals.length}
           </div>
@@ -232,7 +225,10 @@ export const InsightsPage: React.FC = () => {
         </section>
 
         <section className="card glass">
-          <div className="card-kicker" style={{ marginBottom: 8 }}>SLEEP</div>
+          <div className="card-kicker" style={{ marginBottom: 8 }}>
+            <Moon size={13} style={{ color: 'var(--accent-2)' }} />
+            SLEEP
+          </div>
           <div style={{ fontSize: 'var(--fs-3xl)', fontWeight: 700, fontFamily: 'var(--font-head)' }}>
             {sleepAvg.toFixed(1)} h
           </div>
@@ -405,8 +401,8 @@ export const InsightsPage: React.FC = () => {
                       <span
                         key={d.date}
                         style={{
-                          color: d.date === DEMO_TODAY ? 'var(--ink)' : 'var(--muted)',
-                          fontWeight: d.date === DEMO_TODAY ? 700 : 500,
+                          color: d.date === todayIso ? 'var(--ink)' : 'var(--muted)',
+                          fontWeight: d.date === todayIso ? 700 : 500,
                         }}
                       >
                         {dow}

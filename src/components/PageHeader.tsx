@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 
 export interface TabDef {
   id: string;
@@ -24,6 +24,33 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   activeTab,
   onTabClick,
 }) => {
+  const navRef = useRef<HTMLElement>(null);
+  const [lineStyle, setLineStyle] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const update = () => {
+      const activeEl = nav.querySelector('.page-tab.is-active') as HTMLElement | null;
+      if (!activeEl) {
+        setLineStyle((s) => ({ ...s, opacity: 0 }));
+        return;
+      }
+      setLineStyle({
+        left: activeEl.offsetLeft,
+        width: activeEl.offsetWidth,
+        opacity: 1,
+      });
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [activeTab, tabs]);
+
   return (
     <section className="page-head glass">
       <div className="page-head__top">
@@ -34,7 +61,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
         {action && <div>{action}</div>}
       </div>
       {tabs && tabs.length > 0 && (
-        <nav className="page-tabs" aria-label="Sections">
+        <nav className="page-tabs" aria-label="Sections" ref={navRef}>
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab;
             return (
@@ -51,6 +78,15 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               </button>
             );
           })}
+          <span
+            className="page-tabs__line"
+            aria-hidden="true"
+            style={{
+              width: `${lineStyle.width}px`,
+              transform: `translateX(${lineStyle.left}px)`,
+              opacity: lineStyle.opacity,
+            }}
+          />
         </nav>
       )}
     </section>

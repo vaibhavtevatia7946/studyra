@@ -19,11 +19,12 @@ import {
 } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { Area, MoodLevel } from '../types/crestly';
-import { AREA_META, DEMO_TODAY, MOOD_LABELS } from '../data/seedData';
+import { AREA_META, MOOD_LABELS } from '../data/seedData';
 
 export const Overlays: React.FC = () => {
   const {
     state,
+    todayIso,
     navigate,
     searchOpen,
     setSearchOpen,
@@ -52,9 +53,15 @@ export const Overlays: React.FC = () => {
   const [habitName, setHabitName] = useState('');
   const [blockTitle, setBlockTitle] = useState('');
   const [blockArea, setBlockArea] = useState<Area>('work');
-  const [blockDate, setBlockDate] = useState(DEMO_TODAY);
+  const [blockDate, setBlockDate] = useState(todayIso);
   const [blockStart, setBlockStart] = useState('15:00');
   const [blockDuration, setBlockDuration] = useState(60);
+
+  useEffect(() => {
+    if (newModal === 'block') {
+      setBlockDate(todayIso);
+    }
+  }, [newModal, todayIso]);
 
   const [entryTitle, setEntryTitle] = useState('');
   const [entryBody, setEntryBody] = useState('');

@@ -2,20 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { BarChart2, Droplet, GlassWater, Minus, Moon, Plus, RotateCcw, Smile } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { PageHeader } from '../components/PageHeader';
-import { DEMO_TODAY, MOOD_LABELS } from '../data/seedData';
+import { MOOD_LABELS } from '../data/seedData';
 import { MoodLevel } from '../types/crestly';
-
-function formatShortDay(dateStr: string): { dow: string; label: string } {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  const dows = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-  const fullDows = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return {
-    dow: dows[dt.getUTCDay()],
-    label: `${fullDows[dt.getUTCDay()]} ${d} ${months[m - 1]}`,
-  };
-}
+import { formatShortDay } from '../utils/date';
 
 function formatHoursMinutes(hours: number): string {
   const h = Math.floor(hours);
@@ -26,6 +15,7 @@ function formatHoursMinutes(hours: number): string {
 export const WellnessPage: React.FC = () => {
   const {
     state,
+    todayIso,
     route,
     navigate,
     addWaterGlass,
@@ -48,7 +38,7 @@ export const WellnessPage: React.FC = () => {
   ];
 
   // Water data
-  const todayWater = state.waterDays.find((w) => w.date === DEMO_TODAY)?.glasses ?? 0;
+  const todayWater = state.waterDays.find((w) => w.date === todayIso)?.glasses ?? 0;
   const waterGoal = state.waterGoal;
   const waterSeries = useMemo(() => [...state.waterDays].slice(0, 14).reverse(), [state.waterDays]);
   const waterGoalMetCount = useMemo(
@@ -65,7 +55,7 @@ export const WellnessPage: React.FC = () => {
 
   // Sleep state
   const latestSleep = state.sleepLogs[0] ?? {
-    date: DEMO_TODAY,
+    date: todayIso,
     hours: 7.4,
     bed: '23:05',
     woke: '06:29',
@@ -94,7 +84,7 @@ export const WellnessPage: React.FC = () => {
   }, [state.sleepLogs]);
 
   // Mood state
-  const todayMood = state.moodLogs.find((m) => m.date === DEMO_TODAY);
+  const todayMood = state.moodLogs.find((m) => m.date === todayIso);
   const [moodPick, setMoodPick] = useState<MoodLevel>(todayMood?.level ?? 4);
   const [moodNote, setMoodNote] = useState(todayMood?.note ?? '');
 
@@ -378,8 +368,8 @@ export const WellnessPage: React.FC = () => {
                       <span
                         key={day.date}
                         style={{
-                          color: day.date === DEMO_TODAY ? 'var(--ink)' : 'var(--muted)',
-                          fontWeight: day.date === DEMO_TODAY ? 700 : 500,
+                          color: day.date === todayIso ? 'var(--ink)' : 'var(--muted)',
+                          fontWeight: day.date === todayIso ? 700 : 500,
                         }}
                       >
                         {dow}
@@ -549,7 +539,7 @@ export const WellnessPage: React.FC = () => {
                             ? 'var(--accent)'
                             : 'var(--accent-2)'
                           : 'var(--accent)',
-                      opacity: s.date === DEMO_TODAY ? 1 : 0.78,
+                      opacity: s.date === todayIso ? 1 : 0.78,
                     }}
                   />
                 );
@@ -639,7 +629,7 @@ export const WellnessPage: React.FC = () => {
                       height: `${(m.level / 5) * 100}%`,
                       borderRadius: '4px 4px 2px 2px',
                       background: m.level >= 4 ? 'var(--accent)' : 'var(--accent-2)',
-                      opacity: m.date === DEMO_TODAY ? 1 : 0.78,
+                      opacity: m.date === todayIso ? 1 : 0.78,
                     }}
                   />
                 ))}

@@ -12,19 +12,14 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../components/PageHeader';
 import { useCrestly } from '../context/CrestlyContext';
-import { DEMO_TODAY } from '../data/seedData';
 import { HabitItem } from '../types/crestly';
+import { addDays } from '../utils/date';
 
-function addDays(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d + delta)).toISOString().slice(0, 10);
-}
-
-function getCurrentStreak(h: HabitItem): number {
+function getCurrentStreak(h: HabitItem, todayIso: string): number {
   let streak = 0;
-  let offset = h.history[DEMO_TODAY] ? 0 : -1;
+  let offset = h.history[todayIso] ? 0 : -1;
   while (offset >= -83) {
-    const dt = addDays(DEMO_TODAY, offset);
+    const dt = addDays(todayIso, offset);
     if (h.history[dt]) {
       streak++;
       offset--;
@@ -35,16 +30,16 @@ function getCurrentStreak(h: HabitItem): number {
   return streak;
 }
 
-function getRate(h: HabitItem, days = 30): number {
+function getRate(h: HabitItem, todayIso: string, days = 30): number {
   let on = 0;
   for (let i = 0; i < days; i++) {
-    if (h.history[addDays(DEMO_TODAY, -i)]) on++;
+    if (h.history[addDays(todayIso, -i)]) on++;
   }
   return Math.round((on / days) * 100);
 }
 
 export const HabitsPage: React.FC = () => {
-  const { state, route, navigate, toggleHabitDay, deleteHabit, setNewModal } = useCrestly();
+  const { state, todayIso, route, navigate, toggleHabitDay, deleteHabit, setNewModal } = useCrestly();
 
   const tab = route.endsWith('/streaks')
     ? 'streaks'
@@ -60,28 +55,28 @@ export const HabitsPage: React.FC = () => {
     const letters = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     const arr: Array<{ date: string; dow: string; isToday: boolean }> = [];
     for (let i = -13; i <= 0; i++) {
-      const date = addDays(DEMO_TODAY, i);
+      const date = addDays(todayIso, i);
       const dObj = new Date(`${date}T00:00:00Z`);
       arr.push({ date, dow: letters[dObj.getUTCDay()], isToday: i === 0 });
     }
     return arr;
-  }, []);
+  }, [todayIso]);
 
   const days28 = useMemo(() => {
     const arr: string[] = [];
-    for (let i = -27; i <= 0; i++) arr.push(addDays(DEMO_TODAY, i));
+    for (let i = -27; i <= 0; i++) arr.push(addDays(todayIso, i));
     return arr;
-  }, []);
+  }, [todayIso]);
 
   const days84 = useMemo(() => {
     const arr: string[] = [];
-    for (let i = -83; i <= 0; i++) arr.push(addDays(DEMO_TODAY, i));
+    for (let i = -83; i <= 0; i++) arr.push(addDays(todayIso, i));
     return arr;
-  }, []);
+  }, [todayIso]);
 
-  const doneToday = state.habits.filter((h) => h.history[DEMO_TODAY]).length;
+  const doneToday = state.habits.filter((h) => h.history[todayIso]).length;
   const topHabit = state.habits.reduce((best, h) =>
-    getCurrentStreak(h) > getCurrentStreak(best) ? h : best
+    getCurrentStreak(h, todayIso) > getCurrentStreak(best, todayIso) ? h : best
   , state.habits[0]);
 
   const rate7 = useMemo(() => {
@@ -89,22 +84,22 @@ export const HabitsPage: React.FC = () => {
     let total = 0;
     let hits = 0;
     for (let i = 0; i < 7; i++) {
-      const dt = addDays(DEMO_TODAY, -i);
+      const dt = addDays(todayIso, -i);
       state.habits.forEach((h) => {
         total++;
         if (h.history[dt]) hits++;
       });
     }
     return Math.round((hits / total) * 100);
-  }, [state.habits]);
+  }, [state.habits, todayIso]);
 
   const sortedHabits = useMemo(() => {
     const list = [...state.habits];
-    if (sortBy === 'current') list.sort((a, b) => getCurrentStreak(b) - getCurrentStreak(a));
+    if (sortBy === 'current') list.sort((a, b) => getCurrentStreak(b, todayIso) - getCurrentStreak(a, todayIso));
     else if (sortBy === 'best') list.sort((a, b) => b.bestStreak - a.bestStreak);
     else list.sort((a, b) => a.name.localeCompare(b.name));
     return list;
-  }, [state.habits, sortBy]);
+  }, [state.habits, sortBy, todayIso]);
 
   const drawerHabit = state.habits.find((h) => h.id === drawerHabitId) || null;
 
@@ -153,7 +148,7 @@ export const HabitsPage: React.FC = () => {
                 Longest run now
               </div>
               <div style={{ fontFamily: 'var(--font-head)', fontSize: 'var(--fs-3xl)', fontWeight: 600 }}>
-                {topHabit ? getCurrentStreak(topHabit) : 0} days
+                {topHabit ? getCurrentStreak(topHabit, todayIso) : 0} days
               </div>
               <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>
                 {topHabit?.name}
@@ -245,8 +240,8 @@ export const HabitsPage: React.FC = () => {
             </div>
             <div className="grid-2">
               {state.habits.map((h) => {
-                const st = getCurrentStreak(h);
-                const r30 = getRate(h, 30);
+                const st = getCurrentStreak(h, todayIso);
+                const r30 = getRate(h, todayIso, 30);
                 return (
                   <button
                     key={h.id}
@@ -304,8 +299,8 @@ export const HabitsPage: React.FC = () => {
 
           <div className="grid-3">
             {sortedHabits.map((h) => {
-              const st = getCurrentStreak(h);
-              const r30 = getRate(h, 30);
+              const st = getCurrentStreak(h, todayIso);
+              const r30 = getRate(h, todayIso, 30);
               return (
                 <div key={h.id} className="card glass" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -366,7 +361,13 @@ export const HabitsPage: React.FC = () => {
               TWELVE WEEKS
             </div>
             <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 18 }}>
-              Deeper green means more of your habits kept that day. {perfectDays} perfect days since 2 September.
+              Deeper green means more of your habits kept that day. {perfectDays} perfect days since{' '}
+              {new Date(`${days84[0]}T00:00:00Z`).toLocaleDateString('en-US', {
+                day: 'numeric',
+                month: 'long',
+                timeZone: 'UTC',
+              })}
+              .
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '40px repeat(12, 24px)', gap: 6, alignItems: 'center' }}>
@@ -414,7 +415,7 @@ export const HabitsPage: React.FC = () => {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {state.habits.map((h) => {
-                const r84 = getRate(h, 84);
+                const r84 = getRate(h, todayIso, 84);
                 return (
                   <div key={h.id} style={{ display: 'grid', gridTemplateColumns: '150px 1fr 44px', alignItems: 'center', gap: 12 }}>
                     <span style={{ fontSize: 'var(--fs-sm)' }}>{h.name}</span>
@@ -440,7 +441,7 @@ export const HabitsPage: React.FC = () => {
                   {drawerHabit.name}
                 </h2>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)', marginTop: 4 }}>
-                  Current streak: {getCurrentStreak(drawerHabit)} days · Best: {drawerHabit.bestStreak} days
+                  Current streak: {getCurrentStreak(drawerHabit, todayIso)} days · Best: {drawerHabit.bestStreak} days
                 </div>
               </div>
               <button type="button" className="icon-btn" onClick={() => setDrawerHabitId(null)}>

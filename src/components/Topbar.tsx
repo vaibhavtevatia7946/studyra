@@ -21,6 +21,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
+import { getGreeting } from '../utils/date';
 
 const ROUTE_TITLES: Record<string, [string, string?]> = {
   '/today': ['Today'],
@@ -61,6 +62,7 @@ const ROUTE_TITLES: Record<string, [string, string?]> = {
 export const Topbar: React.FC = () => {
   const {
     state,
+    now,
     route,
     navigate,
     resolvedTheme,
@@ -91,7 +93,8 @@ export const Topbar: React.FC = () => {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  const firstName = state.profile.name.split(' ')[0] || 'Elif';
+  const firstName = state.profile.name.split(' ')[0] || 'Vaibhav';
+  const greeting = getGreeting(now.getHours());
   const crumbs = ROUTE_TITLES[route] || (route.startsWith('/journal/entries/') ? ['Journal', 'Entries'] : ['Today']);
   const unreadCount = state.notifications.filter((n) => n.unread).length;
 
@@ -106,7 +109,7 @@ export const Topbar: React.FC = () => {
   return (
     <header className="top glass">
       <div className="crumb">
-        <span>Good morning, {firstName}</span>
+        <span>{greeting}, {firstName}</span>
         {crumbs.map((c, idx) => (
           <React.Fragment key={`${c ?? 'crumb'}-${idx}`}>
             <ChevronRight size={13} style={{ opacity: 0.5 }} />

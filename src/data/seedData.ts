@@ -1,6 +1,5 @@
 import { Area, CrestlyState, MoodLevel, PaletteName } from '../types/crestly';
-
-export const DEMO_TODAY = '2026-11-24';
+import { addDays, formatDueDate, formatShortDay, getTodayIso } from '../utils/date';
 
 export const AREA_META: Record<Area, { label: string; color: string }> = {
   work: { label: 'Work', color: '#7594e3' },
@@ -23,10 +22,10 @@ export const PALETTES: Record<
   { primary: string; secondary: string; tint: string }
 > = {
   Pine: { primary: '#3f9f5f', secondary: '#3a93c6', tint: '#e9edea' },
-  Fjord: { primary: '#3a93c6', secondary: '#c48a4e', tint: '#e8eef2' },
-  Alpenglow: { primary: '#c87a53', secondary: '#4a9375', tint: '#f0ebe8' },
-  Glacier: { primary: '#4b9eb5', secondary: '#5980c4', tint: '#e7eff2' },
-  Clay: { primary: '#b86b58', secondary: '#3b8779', tint: '#efeae7' },
+  Fjord: { primary: '#2f9e8f', secondary: '#c97a30', tint: '#e8eef2' },
+  Alpenglow: { primary: '#c97a30', secondary: '#4f9478', tint: '#f0ebe8' },
+  Glacier: { primary: '#4a8fd6', secondary: '#5a9a78', tint: '#e7eff2' },
+  Clay: { primary: '#d4704a', secondary: '#2f9e8f', tint: '#efeae7' },
 };
 
 export const QUOTES = [
@@ -81,16 +80,10 @@ export const FOCUS_TASKS = [
   'Reflection notes',
 ];
 
-function addDays(dateStr: string, delta: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d + delta));
-  return dt.toISOString().slice(0, 10);
-}
-
-function buildHabitHistory(streakDays: number, pattern: number[]): Record<string, boolean> {
+function buildHabitHistory(todayIso: string, streakDays: number, pattern: number[]): Record<string, boolean> {
   const map: Record<string, boolean> = {};
   for (let i = 0; i < 84; i++) {
-    const dt = addDays(DEMO_TODAY, -i);
+    const dt = addDays(todayIso, -i);
     if (i === 0) {
       map[dt] = streakDays >= 42 || streakDays === 12; // Meditation & Reading done today (2 of 6)
     } else if (i <= streakDays) {
@@ -102,19 +95,19 @@ function buildHabitHistory(streakDays: number, pattern: number[]): Record<string
   return map;
 }
 
-function buildWaterDays() {
+function buildWaterDays(todayIso: string) {
   const counts = [2, 5, 6, 4, 8, 7, 5, 8, 6, 5, 8, 4, 7, 6];
   return counts.map((glasses, idx) => ({
-    date: addDays(DEMO_TODAY, -idx),
+    date: addDays(todayIso, -idx),
     glasses,
   }));
 }
 
-function buildSleepLogs() {
+function buildSleepLogs(todayIso: string) {
   const hoursArr = [7.4, 7.1, 7.6, 6.8, 7.8, 7.2, 7.5, 8.1, 6.6, 7.3, 7.7, 6.9, 7.4, 7.0, 7.9, 6.7, 7.5, 7.2, 7.8, 6.5, 7.3, 7.6, 7.1, 6.9, 7.4, 7.2, 7.6, 6.8, 7.1, 7.5];
   const restedArr: MoodLevel[] = [4, 4, 4, 3, 5, 4, 4, 5, 3, 4, 4, 3, 4, 4, 5, 3, 4, 4, 5, 3, 4, 4, 4, 3, 4, 4, 4, 3, 4, 4];
   return hoursArr.map((hours, idx) => ({
-    date: addDays(DEMO_TODAY, -idx),
+    date: addDays(todayIso, -idx),
     hours,
     bed: idx === 0 ? '23:05' : idx % 2 === 0 ? '23:10' : '22:55',
     woke: idx === 0 ? '06:29' : idx % 2 === 0 ? '06:30' : '06:25',
@@ -122,7 +115,7 @@ function buildSleepLogs() {
   }));
 }
 
-function buildMoodLogs() {
+function buildMoodLogs(todayIso: string) {
   const levels: MoodLevel[] = [4, 3, 4, 4, 3, 4, 5, 3, 4, 3, 4, 2, 4, 5, 3, 4, 3, 3, 4, 4, 3, 4, 3, 2, 4, 3, 3, 4, 3];
   const notes: Record<number, string> = {
     2: 'Lovely dinner with friends',
@@ -132,13 +125,13 @@ function buildMoodLogs() {
     11: 'Too many meetings back to back',
   };
   return levels.map((level, idx) => ({
-    date: addDays(DEMO_TODAY, -(idx + 1)),
+    date: addDays(todayIso, -(idx + 1)),
     level,
     note: notes[idx + 1],
   }));
 }
 
-function buildFocusSessions() {
+function buildFocusSessions(todayIso: string) {
   const sample: Array<{ daysAgo: number; time: string; task: string; area: Area; durationMinutes: number }> = [
     { daysAgo: 1, time: '10:24', task: 'Budget review', area: 'home', durationMinutes: 50 },
     { daysAgo: 1, time: '09:06', task: 'Inbox zero', area: 'work', durationMinutes: 25 },
@@ -156,7 +149,6 @@ function buildFocusSessions() {
     { daysAgo: 12, time: '09:45', task: 'Accessibility audit', area: 'work', durationMinutes: 50 },
     { daysAgo: 12, time: '14:15', task: 'DSA & system design notes', area: 'learning', durationMinutes: 25 },
   ];
-  // Pad to 56 historical sessions across 28 days for exact KPI & CSV count
   const tasksPool: Array<{ task: string; area: Area; dur: number }> = [
     { task: 'Onboarding screens', area: 'work', dur: 50 },
     { task: 'Design system tokens', area: 'work', dur: 25 },
@@ -180,267 +172,294 @@ function buildFocusSessions() {
     id: `fs-${idx + 1}`,
     task: s.task,
     area: s.area,
-    date: addDays(DEMO_TODAY, -s.daysAgo),
+    date: addDays(todayIso, -s.daysAgo),
     time: s.time,
     durationMinutes: s.durationMinutes,
   }));
 }
 
-export const INITIAL_STATE: CrestlyState = {
-  dailyGoals: [
-    { id: 'dg-1', title: 'Plan my day', scope: 'daily', area: 'mind', done: true },
-    { id: 'dg-2', title: 'Deep work sessions', scope: 'daily', area: 'work', done: false, current: 0, target: 2, unit: 'sessions' },
-    { id: 'dg-3', title: 'Workout', scope: 'daily', area: 'health', done: false, subtitle: 'Leg day at 17:00' },
-    { id: 'dg-4', title: 'Read 20 pages', scope: 'daily', area: 'learning', done: false, current: 8, target: 20, unit: 'pages' },
-    { id: 'dg-5', title: 'Learn something new', scope: 'daily', area: 'learning', done: false },
-    { id: 'dg-6', title: 'Morning pages', scope: 'daily', area: 'mind', done: true },
-  ],
-  weeklyGoals: [
-    { id: 'wg-1', title: 'Ship the onboarding draft', scope: 'weekly', area: 'work', done: false, current: 2, target: 5, unit: 'screens', dueLabel: 'Fri 27 Nov' },
-    { id: 'wg-2', title: 'Run 15 km', scope: 'weekly', area: 'health', done: false, current: 6.4, target: 15, unit: 'km', dueLabel: 'Sun 29 Nov' },
-    { id: 'wg-3', title: 'Stretch 3 times', scope: 'weekly', area: 'health', done: true, dueLabel: 'Done' },
-    { id: 'wg-4', title: 'Finish Design Systems book', scope: 'weekly', area: 'learning', done: false, current: 21, target: 34, unit: 'pages', dueLabel: 'Sun 29 Nov' },
-    { id: 'wg-5', title: 'Organise studio desk', scope: 'weekly', area: 'home', done: false, current: 1, target: 2, unit: 'steps', dueLabel: 'Sat 28 Nov' },
-  ],
-  milestones: [
-    {
-      id: 'ms-1',
-      title: 'Trek the Triund ridge trail',
-      area: 'health',
-      description: 'Training: three long walks a month.',
-      current: 35,
-      target: 100,
-      unit: 'percent',
-      dueDate: '18 Jul 2027',
-      paceLabel: '236 days left · ≈ 2 points a week',
+export function buildInitialState(todayIso: string = getTodayIso()): CrestlyState {
+  const ym = todayIso.slice(0, 7);
+  const dMinus1 = addDays(todayIso, -1);
+  const dPlus1 = addDays(todayIso, 1);
+  const dPlus2 = addDays(todayIso, 2);
+  const dPlus3 = addDays(todayIso, 3);
+  const dPlus4 = addDays(todayIso, 4);
+  const dPlus5 = addDays(todayIso, 5);
+
+  const j1Date = addDays(todayIso, -1);
+  const j2Date = addDays(todayIso, -3);
+  const j3Date = addDays(todayIso, -6);
+  const j4Date = addDays(todayIso, -8);
+  const j5Date = addDays(todayIso, -12);
+
+  const g2Date = addDays(todayIso, -1);
+  const g4Date = addDays(todayIso, -2);
+  const g5Date = addDays(todayIso, -4);
+
+  const ms1Due = addDays(todayIso, 236);
+  const ms2Due = addDays(todayIso, 68);
+  const ms3Due = addDays(todayIso, 111);
+  const ms4Due = addDays(todayIso, 58);
+
+  return {
+    dailyGoals: [
+      { id: 'dg-1', title: 'Plan my day', scope: 'daily', area: 'mind', done: true },
+      { id: 'dg-2', title: 'Deep work sessions', scope: 'daily', area: 'work', done: false, current: 0, target: 2, unit: 'sessions' },
+      { id: 'dg-3', title: 'Workout', scope: 'daily', area: 'health', done: false, subtitle: 'Leg day at 17:00' },
+      { id: 'dg-4', title: 'Read 20 pages', scope: 'daily', area: 'learning', done: false, current: 8, target: 20, unit: 'pages' },
+      { id: 'dg-5', title: 'Learn something new', scope: 'daily', area: 'learning', done: false },
+      { id: 'dg-6', title: 'Morning pages', scope: 'daily', area: 'mind', done: true },
+    ],
+    weeklyGoals: [
+      { id: 'wg-1', title: 'Ship the onboarding draft', scope: 'weekly', area: 'work', done: false, current: 2, target: 5, unit: 'screens', dueLabel: formatShortDay(dPlus3).label },
+      { id: 'wg-2', title: 'Run 15 km', scope: 'weekly', area: 'health', done: false, current: 6.4, target: 15, unit: 'km', dueLabel: formatShortDay(dPlus5).label },
+      { id: 'wg-3', title: 'Stretch 3 times', scope: 'weekly', area: 'health', done: true, dueLabel: 'Done' },
+      { id: 'wg-4', title: 'Finish Design Systems book', scope: 'weekly', area: 'learning', done: false, current: 21, target: 34, unit: 'pages', dueLabel: formatShortDay(dPlus5).label },
+      { id: 'wg-5', title: 'Organise studio desk', scope: 'weekly', area: 'home', done: false, current: 1, target: 2, unit: 'steps', dueLabel: formatShortDay(dPlus4).label },
+    ],
+    milestones: [
+      {
+        id: 'ms-1',
+        title: 'Trek the Triund ridge trail',
+        area: 'health',
+        description: 'Training: three long walks a month.',
+        current: 35,
+        target: 100,
+        unit: 'percent',
+        dueDate: formatDueDate(ms1Due),
+        paceLabel: '236 days left · ≈ 2 points a week',
+      },
+      {
+        id: 'ms-2',
+        title: 'Launch the portfolio site',
+        area: 'work',
+        current: 60,
+        target: 100,
+        unit: 'percent',
+        dueDate: formatDueDate(ms2Due),
+        paceLabel: '68 days left · ≈ 4 points a week',
+      },
+      {
+        id: 'ms-3',
+        title: 'Ship the full-stack capstone',
+        area: 'learning',
+        current: 45,
+        target: 100,
+        unit: 'percent',
+        dueDate: formatDueDate(ms3Due),
+        paceLabel: '111 days left · ≈ 3 points a week',
+      },
+      {
+        id: 'ms-4',
+        title: 'Meditate 100 days in a row',
+        area: 'mind',
+        current: 42,
+        target: 100,
+        unit: 'days',
+        dueDate: formatDueDate(ms4Due),
+        paceLabel: '58 days left · 1 day at a time',
+      },
+    ],
+    habits: [
+      { id: 'hb-1', name: 'Meditation', icon: 'meditation', history: buildHabitHistory(todayIso, 42, [1, 1, 1, 1, 1, 1, 1]), bestStreak: 42 },
+      { id: 'hb-2', name: 'Exercise', icon: 'exercise', history: buildHabitHistory(todayIso, 6, [1, 0, 1, 1, 0, 1, 1]), bestStreak: 10 },
+      { id: 'hb-3', name: 'Reading', icon: 'reading', history: buildHabitHistory(todayIso, 12, [1, 1, 1, 1, 0, 1, 1]), bestStreak: 12 },
+      { id: 'hb-4', name: 'No phone before 9', icon: 'phone', history: buildHabitHistory(todayIso, 3, [1, 1, 0, 1, 1, 1, 0]), bestStreak: 10 },
+      { id: 'hb-5', name: 'Wake up early', icon: 'sunrise', history: buildHabitHistory(todayIso, 10, [1, 1, 1, 1, 0, 1, 1]), bestStreak: 17 },
+      { id: 'hb-6', name: 'Water intake', icon: 'water', history: buildHabitHistory(todayIso, 4, [1, 1, 0, 1, 1, 0, 1]), bestStreak: 14 },
+    ],
+    blocks: [
+      // Today
+      { id: 'bl-1', date: todayIso, startHour: 6.0, durationMinutes: 50, title: 'Morning routine', area: 'health', done: true },
+      { id: 'bl-2', date: todayIso, startHour: 7.0, durationMinutes: 40, title: 'Planning & review', area: 'mind' },
+      { id: 'bl-3', date: todayIso, startHour: 9.0, durationMinutes: 120, title: 'Deep work: onboarding', area: 'work' },
+      { id: 'bl-4', date: todayIso, startHour: 12.0, durationMinutes: 60, title: 'Lunch walk', area: 'health' },
+      { id: 'bl-5', date: todayIso, startHour: 13.0, durationMinutes: 210, title: 'Project work', area: 'work' },
+      { id: 'bl-6', date: todayIso, startHour: 17.0, durationMinutes: 60, title: 'Exercise: legs', area: 'health' },
+      { id: 'bl-7', date: todayIso, startHour: 19.0, durationMinutes: 60, title: 'Reading time', area: 'learning' },
+      { id: 'bl-8', date: todayIso, startHour: 21.0, durationMinutes: 30, title: 'Reflect & plan', area: 'mind' },
+      // Yesterday
+      { id: 'bl-9', date: dMinus1, startHour: 6.25, durationMinutes: 45, title: 'Morning stretch', area: 'health', done: true },
+      { id: 'bl-10', date: dMinus1, startHour: 9.0, durationMinutes: 150, title: 'Client workshop', area: 'work', done: true },
+      { id: 'bl-11', date: dMinus1, startHour: 14.0, durationMinutes: 90, title: 'DSA practice', area: 'learning', done: true },
+      // +1
+      { id: 'bl-12', date: dPlus1, startHour: 6.5, durationMinutes: 40, title: 'Quiet coffee & pages', area: 'mind' },
+      { id: 'bl-13', date: dPlus1, startHour: 9.0, durationMinutes: 120, title: 'Deep work: case study', area: 'work' },
+      { id: 'bl-14', date: dPlus1, startHour: 15.0, durationMinutes: 60, title: 'Dentist', area: 'health' },
+      // +2
+      { id: 'bl-15', date: dPlus2, startHour: 8.0, durationMinutes: 45, title: 'Team stand-up', area: 'work' },
+      { id: 'bl-16', date: dPlus2, startHour: 10.0, durationMinutes: 90, title: 'Design review', area: 'work' },
+      { id: 'bl-17', date: dPlus2, startHour: 16.5, durationMinutes: 50, title: 'Run: 6 km', area: 'health' },
+      // +3
+      { id: 'bl-18', date: dPlus3, startHour: 9.0, durationMinutes: 120, title: 'Deep work: onboarding', area: 'work' },
+      { id: 'bl-19', date: dPlus3, startHour: 14.0, durationMinutes: 90, title: 'DSA practice', area: 'learning' },
+      // +4
+      { id: 'bl-20', date: dPlus4, startHour: 8.0, durationMinutes: 240, title: 'Trek: Triund', area: 'health' },
+      // +5
+      { id: 'bl-21', date: dPlus5, startHour: 10.0, durationMinutes: 60, title: 'Weekly review', area: 'mind' },
+    ],
+    events: [
+      { id: 'ev-0', date: addDays(`${ym}-01`, -2), title: 'Monthly retreat', area: 'mind' },
+      { id: 'ev-1', date: `${ym}-03`, time: '14:00', title: 'DSA practice', area: 'learning' },
+      { id: 'ev-2', date: `${ym}-06`, time: '18:00', title: 'Yoga workshop', area: 'health' },
+      { id: 'ev-3', date: `${ym}-10`, time: '14:00', title: 'DSA practice', area: 'learning' },
+      { id: 'ev-4', date: `${ym}-12`, time: '10:00', title: 'Portfolio review', area: 'work' },
+      { id: 'ev-5', date: `${ym}-14`, title: "Mira's birthday", area: 'home' },
+      { id: 'ev-6', date: `${ym}-17`, time: '14:00', title: 'DSA practice', area: 'learning' },
+      { id: 'ev-7', date: `${ym}-19`, time: '09:00', title: 'Quarterly check-in', area: 'work' },
+      { id: 'ev-8', date: dMinus1, time: '09:00', title: 'Client workshop', area: 'work' },
+      { id: 'ev-9', date: todayIso, time: '17:00', title: 'Leg day', area: 'health' },
+      { id: 'ev-10', date: dPlus1, time: '15:00', title: 'Dentist', area: 'health' },
+      { id: 'ev-11', date: dPlus2, time: '10:00', title: 'Design review', area: 'work' },
+      { id: 'ev-12', date: dPlus3, time: '14:00', title: 'DSA practice', area: 'learning' },
+      { id: 'ev-13', date: dPlus4, time: '08:00', title: 'Triund trek', area: 'health' },
+      { id: 'ev-14', date: dPlus5, time: '10:00', title: 'Weekly review', area: 'mind' },
+      { id: 'ev-15', date: `${ym}-28`, time: '14:00', title: 'DSA practice', area: 'learning' },
+    ],
+    focusSessions: buildFocusSessions(todayIso),
+    waterGoal: 8,
+    waterDays: buildWaterDays(todayIso),
+    sleepLogs: buildSleepLogs(todayIso),
+    moodLogs: buildMoodLogs(todayIso),
+    journalEntries: [
+      {
+        id: 'j1',
+        date: j1Date,
+        dateLabel: formatShortDay(j1Date).label,
+        timeLabel: 'Yesterday, 21:40',
+        title: 'The workshop went well',
+        body: 'Presented the onboarding flow to the client team. They liked the calmer first screen. Two questions about the progress bar I should think about tomorrow. Called grandma after dinner, she is planting bulbs for spring.',
+        mood: 4,
+        tags: ['work', 'family'],
+      },
+      {
+        id: 'j2',
+        date: j2Date,
+        dateLabel: formatShortDay(j2Date).label,
+        timeLabel: `${formatShortDay(j2Date).label}, 19:15`,
+        title: 'A slower weekend morning',
+        body: 'Skipped the alarm on purpose. Long breakfast by the window, then batch-cooked lentil soup and two trays of vegetables for the week. Felt guilty about not working for about an hour, then let it go.',
+        mood: 4,
+        tags: ['rest', 'home'],
+      },
+      {
+        id: 'j3',
+        date: j3Date,
+        dateLabel: formatShortDay(j3Date).label,
+        timeLabel: `${formatShortDay(j3Date).label}, 22:05`,
+        title: 'Too many tabs',
+        body: 'Scattered day. I kept switching between the case study and email. Tomorrow: two focus blocks before opening the inbox, phone in the hall.',
+        mood: 2,
+        tags: ['focus'],
+      },
+      {
+        id: 'j4',
+        date: j4Date,
+        dateLabel: formatShortDay(j4Date).label,
+        timeLabel: `${formatShortDay(j4Date).label}, 20:30`,
+        title: 'System design breakthrough',
+        body: 'Solved three tricky architecture problems without peeking at hints. Small, but it felt like crossing a milestone.',
+        mood: 5,
+        tags: ['learning'],
+      },
+      {
+        id: 'j5',
+        date: j5Date,
+        dateLabel: formatShortDay(j5Date).label,
+        timeLabel: `${formatShortDay(j5Date).label}, 21:10`,
+        title: 'Evening air after rain',
+        body: 'Walked through Lodhi Garden after finishing the project review. Crisp evening breeze and warm path lights.',
+        mood: 4,
+        tags: ['outdoors', 'health'],
+      },
+    ],
+    gratitudeItems: [
+      { id: 'gr-1', date: todayIso, dateLabel: 'TODAY', timeLabel: '11 min ago', text: 'The first coffee and the light on the mountains' },
+      { id: 'gr-2', date: g2Date, dateLabel: formatShortDay(g2Date).label.toUpperCase(), timeLabel: 'Yesterday, 21:45', text: "Grandma's voice on the phone" },
+      { id: 'gr-3', date: g2Date, dateLabel: formatShortDay(g2Date).label.toUpperCase(), timeLabel: 'Yesterday, 21:46', text: 'A client who listens' },
+      { id: 'gr-4', date: g4Date, dateLabel: formatShortDay(g4Date).label.toUpperCase(), timeLabel: `${formatShortDay(g4Date).label}, 20:15`, text: 'Quiet trail up above Hungerburg' },
+      { id: 'gr-5', date: g5Date, dateLabel: formatShortDay(g5Date).label.toUpperCase(), timeLabel: `${formatShortDay(g5Date).label}, 18:40`, text: 'Warm soup waiting at home' },
+    ],
+    notifications: [
+      {
+        id: 'n-1',
+        icon: 'flame',
+        title: 'Meditation streak: 41 days',
+        body: 'Fifty-nine more and the milestone is yours.',
+        time: '12 min ago',
+        unread: true,
+      },
+      {
+        id: 'n-2',
+        icon: 'moon',
+        title: 'Sleep: 7 h 24 min',
+        body: 'Above your 30-day average. Nice.',
+        time: '50 min ago',
+        unread: true,
+      },
+      {
+        id: 'n-3',
+        icon: 'target',
+        title: 'Weekly goal halfway',
+        body: '“Ship the onboarding draft” is at 2 of 5 screens.',
+        time: 'Yesterday, 20:00',
+        unread: true,
+      },
+      {
+        id: 'n-4',
+        icon: 'droplet',
+        title: 'Water reminder',
+        body: 'You were two glasses short yesterday.',
+        time: 'Yesterday, 16:10',
+        unread: false,
+      },
+      {
+        id: 'n-5',
+        icon: 'chart',
+        title: 'Your week in review is ready',
+        body: 'Focus time is up 18% on last week.',
+        time: 'Sun, 09:00',
+        unread: false,
+      },
+    ],
+    profile: {
+      name: 'Vaibhav Tevatia',
+      email: 'vaibhav@studyra.app',
+      city: 'Delhi',
+      wakeTime: '06:30',
+      bedTime: '23:00',
+      bio: 'Focused learner. Building daily momentum.',
     },
-    {
-      id: 'ms-2',
-      title: 'Launch the portfolio site',
-      area: 'work',
-      current: 60,
-      target: 100,
-      unit: 'percent',
-      dueDate: '31 Jan 2027',
-      paceLabel: '68 days left · ≈ 4 points a week',
+    appearance: {
+      theme: 'dark',
+      palette: 'Pine',
+      primary: '#3f9f5f',
+      secondary: '#3a93c6',
+      tint: '#e9edea',
+      textSize: 'M',
+      glow: 0,
+      headingFont: 'Urbanist',
+      style: 'glass',
+      roundness: 16,
+      density: 'comfortable',
+      focusRing: 2,
+      motion: 'full',
     },
-    {
-      id: 'ms-3',
-      title: 'Ship the full-stack capstone',
-      area: 'learning',
-      current: 45,
-      target: 100,
-      unit: 'percent',
-      dueDate: '15 Mar 2027',
-      paceLabel: '111 days left · ≈ 3 points a week',
+    reminders: {
+      drinkWater: true,
+      waterIntervalMin: 45,
+      focusFinished: true,
+      habitsLeft: true,
+      eveningReflection: true,
+      weeklyReview: false,
     },
-    {
-      id: 'ms-4',
-      title: 'Meditate 100 days in a row',
-      area: 'mind',
-      current: 42,
-      target: 100,
-      unit: 'days',
-      dueDate: '22 Feb 2027',
-      paceLabel: '58 days left · 1 day at a time',
-    },
-  ],
-  habits: [
-    { id: 'hb-1', name: 'Meditation', icon: 'meditation', history: buildHabitHistory(42, [1, 1, 1, 1, 1, 1, 1]), bestStreak: 42 },
-    { id: 'hb-2', name: 'Exercise', icon: 'exercise', history: buildHabitHistory(6, [1, 0, 1, 1, 0, 1, 1]), bestStreak: 10 },
-    { id: 'hb-3', name: 'Reading', icon: 'reading', history: buildHabitHistory(12, [1, 1, 1, 1, 0, 1, 1]), bestStreak: 12 },
-    { id: 'hb-4', name: 'No phone before 9', icon: 'phone', history: buildHabitHistory(3, [1, 1, 0, 1, 1, 1, 0]), bestStreak: 10 },
-    { id: 'hb-5', name: 'Wake up early', icon: 'sunrise', history: buildHabitHistory(10, [1, 1, 1, 1, 0, 1, 1]), bestStreak: 17 },
-    { id: 'hb-6', name: 'Water intake', icon: 'water', history: buildHabitHistory(4, [1, 1, 0, 1, 1, 0, 1]), bestStreak: 14 },
-  ],
-  blocks: [
-    // Today (Tue 24 Nov)
-    { id: 'bl-1', date: '2026-11-24', startHour: 6.0, durationMinutes: 50, title: 'Morning routine', area: 'health', done: true },
-    { id: 'bl-2', date: '2026-11-24', startHour: 7.0, durationMinutes: 40, title: 'Planning & review', area: 'mind' },
-    { id: 'bl-3', date: '2026-11-24', startHour: 9.0, durationMinutes: 120, title: 'Deep work: onboarding', area: 'work' },
-    { id: 'bl-4', date: '2026-11-24', startHour: 12.0, durationMinutes: 60, title: 'Lunch walk', area: 'health' },
-    { id: 'bl-5', date: '2026-11-24', startHour: 13.0, durationMinutes: 210, title: 'Project work', area: 'work' },
-    { id: 'bl-6', date: '2026-11-24', startHour: 17.0, durationMinutes: 60, title: 'Exercise: legs', area: 'health' },
-    { id: 'bl-7', date: '2026-11-24', startHour: 19.0, durationMinutes: 60, title: 'Reading time', area: 'learning' },
-    { id: 'bl-8', date: '2026-11-24', startHour: 21.0, durationMinutes: 30, title: 'Reflect & plan', area: 'mind' },
-    // Mon 23 Nov
-    { id: 'bl-9', date: '2026-11-23', startHour: 6.25, durationMinutes: 45, title: 'Morning stretch', area: 'health', done: true },
-    { id: 'bl-10', date: '2026-11-23', startHour: 9.0, durationMinutes: 150, title: 'Client workshop', area: 'work', done: true },
-    { id: 'bl-11', date: '2026-11-23', startHour: 14.0, durationMinutes: 90, title: 'DSA practice', area: 'learning', done: true },
-    // Wed 25 Nov
-    { id: 'bl-12', date: '2026-11-25', startHour: 6.5, durationMinutes: 40, title: 'Quiet coffee & pages', area: 'mind' },
-    { id: 'bl-13', date: '2026-11-25', startHour: 9.0, durationMinutes: 120, title: 'Deep work: case study', area: 'work' },
-    { id: 'bl-14', date: '2026-11-25', startHour: 15.0, durationMinutes: 60, title: 'Dentist', area: 'health' },
-    // Thu 26 Nov
-    { id: 'bl-15', date: '2026-11-26', startHour: 8.0, durationMinutes: 45, title: 'Team stand-up', area: 'work' },
-    { id: 'bl-16', date: '2026-11-26', startHour: 10.0, durationMinutes: 90, title: 'Design review', area: 'work' },
-    { id: 'bl-17', date: '2026-11-26', startHour: 16.5, durationMinutes: 50, title: 'Run: 6 km', area: 'health' },
-    // Fri 27 Nov
-    { id: 'bl-18', date: '2026-11-27', startHour: 9.0, durationMinutes: 120, title: 'Deep work: onboarding', area: 'work' },
-    { id: 'bl-19', date: '2026-11-27', startHour: 14.0, durationMinutes: 90, title: 'DSA practice', area: 'learning' },
-    // Sat 28 Nov
-    { id: 'bl-20', date: '2026-11-28', startHour: 8.0, durationMinutes: 240, title: 'Trek: Triund', area: 'health' },
-    // Sun 29 Nov
-    { id: 'bl-21', date: '2026-11-29', startHour: 10.0, durationMinutes: 60, title: 'Weekly review', area: 'mind' },
-  ],
-  events: [
-    { id: 'ev-0', date: '2026-10-29', title: 'Autumn retreat', area: 'mind' },
-    { id: 'ev-1', date: '2026-11-03', time: '14:00', title: 'DSA practice', area: 'learning' },
-    { id: 'ev-2', date: '2026-11-06', time: '18:00', title: 'Yoga workshop', area: 'health' },
-    { id: 'ev-3', date: '2026-11-10', time: '14:00', title: 'DSA practice', area: 'learning' },
-    { id: 'ev-4', date: '2026-11-12', time: '10:00', title: 'Portfolio review', area: 'work' },
-    { id: 'ev-5', date: '2026-11-14', title: "Mira's birthday", area: 'home' },
-    { id: 'ev-6', date: '2026-11-17', time: '14:00', title: 'DSA practice', area: 'learning' },
-    { id: 'ev-7', date: '2026-11-19', time: '09:00', title: 'Quarterly check-in', area: 'work' },
-    { id: 'ev-8', date: '2026-11-23', time: '09:00', title: 'Client workshop', area: 'work' },
-    { id: 'ev-9', date: '2026-11-24', time: '17:00', title: 'Leg day', area: 'health' },
-    { id: 'ev-10', date: '2026-11-25', time: '15:00', title: 'Dentist', area: 'health' },
-    { id: 'ev-11', date: '2026-11-26', time: '10:00', title: 'Design review', area: 'work' },
-    { id: 'ev-12', date: '2026-11-27', time: '14:00', title: 'DSA practice', area: 'learning' },
-    { id: 'ev-13', date: '2026-11-28', time: '08:00', title: 'Triund trek', area: 'health' },
-    { id: 'ev-14', date: '2026-11-29', time: '10:00', title: 'Weekly review', area: 'mind' },
-    { id: 'ev-15', date: '2026-12-01', time: '14:00', title: 'DSA practice', area: 'learning' },
-  ],
-  focusSessions: buildFocusSessions(),
-  waterGoal: 8,
-  waterDays: buildWaterDays(),
-  sleepLogs: buildSleepLogs(),
-  moodLogs: buildMoodLogs(),
-  journalEntries: [
-    {
-      id: 'j1',
-      date: '2026-11-23',
-      dateLabel: 'Mon 23 Nov',
-      timeLabel: 'Yesterday, 21:40',
-      title: 'The workshop went well',
-      body: 'Presented the onboarding flow to the client team. They liked the calmer first screen. Two questions about the progress bar I should think about tomorrow. Called grandma after dinner, she is planting bulbs for spring.',
-      mood: 4,
-      tags: ['work', 'family'],
-    },
-    {
-      id: 'j2',
-      date: '2026-11-21',
-      dateLabel: 'Sat 21 Nov',
-      timeLabel: 'Saturday, 19:15',
-      title: 'A slower Saturday',
-      body: 'Skipped the alarm on purpose. Long breakfast by the window, then batch-cooked lentil soup and two trays of vegetables for the week. Felt guilty about not working for about an hour, then let it go.',
-      mood: 4,
-      tags: ['rest', 'home'],
-    },
-    {
-      id: 'j3',
-      date: '2026-11-18',
-      dateLabel: 'Wed 18 Nov',
-      timeLabel: 'Wed 18 Nov, 22:05',
-      title: 'Too many tabs',
-      body: 'Scattered day. I kept switching between the case study and email. Tomorrow: two focus blocks before opening the inbox, phone in the hall.',
-      mood: 2,
-      tags: ['focus'],
-    },
-    {
-      id: 'j4',
-      date: '2026-11-16',
-      dateLabel: 'Mon 16 Nov',
-      timeLabel: 'Mon 16 Nov, 20:30',
-      title: 'System design breakthrough',
-      body: 'Solved three tricky architecture problems without peeking at hints. Small, but it felt like crossing a milestone.',
-      mood: 5,
-      tags: ['learning'],
-    },
-    {
-      id: 'j5',
-      date: '2026-11-12',
-      dateLabel: 'Thu 12 Nov',
-      timeLabel: 'Thu 12 Nov, 21:10',
-      title: 'Evening air after rain',
-      body: 'Walked through Lodhi Garden after finishing the project review. Crisp November breeze and warm path lights.',
-      mood: 4,
-      tags: ['outdoors', 'health'],
-    },
-  ],
-  gratitudeItems: [
-    { id: 'gr-1', date: '2026-11-24', dateLabel: 'TODAY', timeLabel: '11 min ago', text: 'The first coffee and the light on the mountains' },
-    { id: 'gr-2', date: '2026-11-23', dateLabel: 'MON 23 NOV', timeLabel: 'Yesterday, 21:45', text: "Grandma's voice on the phone" },
-    { id: 'gr-3', date: '2026-11-23', dateLabel: 'MON 23 NOV', timeLabel: 'Yesterday, 21:46', text: 'A client who listens' },
-    { id: 'gr-4', date: '2026-11-22', dateLabel: 'SUN 22 NOV', timeLabel: 'Sun, 20:15', text: 'Quiet trail up above Hungerburg' },
-    { id: 'gr-5', date: '2026-11-20', dateLabel: 'FRI 20 NOV', timeLabel: 'Fri, 18:40', text: 'Warm soup waiting at home' },
-  ],
-  notifications: [
-    {
-      id: 'n-1',
-      icon: 'flame',
-      title: 'Meditation streak: 41 days',
-      body: 'Fifty-nine more and the milestone is yours.',
-      time: '12 min ago',
-      unread: true,
-    },
-    {
-      id: 'n-2',
-      icon: 'moon',
-      title: 'Sleep: 7 h 24 min',
-      body: 'Above your 30-day average. Nice.',
-      time: '50 min ago',
-      unread: true,
-    },
-    {
-      id: 'n-3',
-      icon: 'target',
-      title: 'Weekly goal halfway',
-      body: '“Ship the onboarding draft” is at 2 of 5 screens.',
-      time: 'Yesterday, 20:00',
-      unread: true,
-    },
-    {
-      id: 'n-4',
-      icon: 'droplet',
-      title: 'Water reminder',
-      body: 'You were two glasses short yesterday.',
-      time: 'Yesterday, 16:10',
-      unread: false,
-    },
-    {
-      id: 'n-5',
-      icon: 'chart',
-      title: 'Your week in review is ready',
-      body: 'Focus time is up 18% on last week.',
-      time: 'Sun, 09:00',
-      unread: false,
-    },
-  ],
-  profile: {
-    name: 'Vaibhav Tevatia',
-    email: 'vaibhav@studyra.app',
-    city: 'Delhi',
-    wakeTime: '06:30',
-    bedTime: '23:00',
-    bio: 'Focused learner. Building daily momentum.',
-  },
-  appearance: {
-    theme: 'dark',
-    palette: 'Pine',
-    primary: '#3f9f5f',
-    secondary: '#3a93c6',
-    tint: '#e9edea',
-    textSize: 'M',
-    glow: 0,
-    headingFont: 'Urbanist',
-    style: 'glass',
-    roundness: 16,
-    density: 'comfortable',
-    focusRing: 2,
-    motion: 'full',
-  },
-  reminders: {
-    drinkWater: true,
-    waterIntervalMin: 45,
-    focusFinished: true,
-    habitsLeft: true,
-    eveningReflection: true,
-    weeklyReview: false,
-  },
-  contactMessages: [],
-  quoteIndex: 0,
-};
+    contactMessages: [],
+    quoteIndex: 0,
+  };
+}
+
+export const INITIAL_STATE: CrestlyState = buildInitialState();
 
 export const GUIDE_ITEMS = [
   {

@@ -15,13 +15,14 @@ import { SettingsPage } from './pages/SettingsPage';
 import { HelpPage } from './pages/HelpPage';
 
 const CrestlyShell: React.FC = () => {
-  const { route } = useCrestly();
+  const { state, route } = useCrestly();
+  const isCalm = state.appearance.motion === 'calm';
   const shellRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
 
   // Initial page refresh entrance for sidebar & topbar (Crestly-style)
   useLayoutEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (isCalm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const shell = shellRef.current;
     if (!shell) return;
     const side = shell.querySelector('.side');
@@ -52,7 +53,7 @@ const CrestlyShell: React.FC = () => {
 
   // Staggered card & row entrance on refresh and page switches (Crestly Eo / Do)
   useLayoutEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (isCalm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const main = mainRef.current;
     if (!main) return;
 
@@ -90,12 +91,12 @@ const CrestlyShell: React.FC = () => {
         });
       }
     });
-  }, [route]);
+  }, [route, isCalm]);
 
   // Global Crestly button & icon spring animation (Fo)
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      if (isCalm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
       const target = e.target as HTMLElement | null;
       const btn = target?.closest('button, a.snav__item, [role="button"]') as HTMLElement | null;
       if (!btn) return;
@@ -124,7 +125,7 @@ const CrestlyShell: React.FC = () => {
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
-  }, []);
+  }, [isCalm]);
 
   const renderPage = () => {
     if (route.startsWith('/focus')) return <FocusPage />;
@@ -155,7 +156,7 @@ const CrestlyShell: React.FC = () => {
             {renderPage()}
           </main>
           <footer className="site-copy glass" aria-label="Copyright notice">
-            <span>© 2026 Studyra · Vaibhav Tevatia. All Rights Reserved.</span>
+            <span>© {new Date().getFullYear()} Studyra · Vaibhav Tevatia. All Rights Reserved.</span>
             <span>All rights reserved · Unauthorized copying prohibited</span>
           </footer>
         </div>

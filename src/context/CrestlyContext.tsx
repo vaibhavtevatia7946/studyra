@@ -13,15 +13,19 @@ import {
   ReminderSettings,
   TimerMode,
 } from '../types/crestly';
-import { DEMO_TODAY, INITIAL_STATE, PALETTES, QUOTES } from '../data/seedData';
+import { buildInitialState, PALETTES, QUOTES } from '../data/seedData';
 import { SoundId, soundEngine } from '../audio/soundscapes';
+import { formatShortDay, formatTime24, getTodayIso } from '../utils/date';
 
-const STORAGE_KEY = 'studyra-state-v2';
+const STORAGE_KEY = 'studyra-state-v3';
+const LEGACY_STORAGE_KEY = 'studyra-state-v2';
 
 export type NewModalKind = null | 'goal' | 'habit' | 'block' | 'entry';
 
 interface CrestlyContextValue {
   state: CrestlyState;
+  now: Date;
+  todayIso: string;
   route: string;
   navigate: (path: string) => void;
   sidebarRail: boolean;
@@ -124,16 +128,61 @@ function lightenHex(hex: string, amount = 14): string {
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<CrestlyState>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return { ...INITIAL_STATE, ...JSON.parse(saved) };
-    } catch {
-      // ignore storage errors
+function normalizeHex(hex: string): string | null {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(clean)) return null;
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  return `#${full.toLowerCase()}`;
+}
+
+function loadInitialState(): CrestlyState {
+  const fresh = buildInitialState(getTodayIso());
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return {
+        ...fresh,
+        ...parsed,
+        profile: { ...fresh.profile, ...(parsed.profile || {}) },
+        appearance: { ...fresh.appearance, ...(parsed.appearance || {}) },
+        reminders: { ...fresh.reminders, ...(parsed.reminders || {}) },
+      };
     }
-    return INITIAL_STATE;
-  });
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      return {
+        ...fresh,
+        profile: { ...fresh.profile, ...(parsed.profile || {}) },
+        appearance: { ...fresh.appearance, ...(parsed.appearance || {}) },
+        reminders: { ...fresh.reminders, ...(parsed.reminders || {}) },
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return fresh;
+}
+
+export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [now, setNow] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const id = window.setInterval(tick, 15000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  const todayIso = useMemo(() => getTodayIso(now), [now]);
+
+  const [state, setState] = useState<CrestlyState>(loadInitialState);
 
   const [route, setRoute] = useState<string>(() => normalizePath(window.location.pathname));
   const [sidebarRail, setSidebarRail] = useState(false);
@@ -263,13 +312,28 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     root.classList.toggle('is-calm', ap.motion === 'calm');
 
     const scaleMap = { S: '0.92', M: '1', L: '1.08', XL: '1.15' };
-    root.style.setProperty('--accent', ap.primary);
-    root.style.setProperty('--accent-hi', lightenHex(ap.primary, 15));
-    root.style.setProperty('--accent-soft', hexToRgba(ap.primary, resolvedTheme === 'dark' ? 0.2 : 0.18));
-    root.style.setProperty('--accent-text', resolvedTheme === 'dark' ? lightenHex(ap.primary, 40) : ap.primary);
-    root.style.setProperty('--accent-2', ap.secondary);
-    root.style.setProperty('--accent-2-soft', hexToRgba(ap.secondary, 0.2));
-    root.style.setProperty('--accent-2-text', resolvedTheme === 'dark' ? lightenHex(ap.secondary, 45) : ap.secondary);
+    const primary = normalizeHex(ap.primary) ?? '#3f9f5f';
+    const secondary = normalizeHex(ap.secondary) ?? '#3a93c6';
+    const tint = normalizeHex(ap.tint) ?? '#e9edea';
+
+    root.style.setProperty('--accent', primary);
+    root.style.setProperty('--accent-hi', lightenHex(primary, 15));
+    root.style.setProperty('--accent-soft', hexToRgba(primary, resolvedTheme === 'dark' ? 0.2 : 0.18));
+    root.style.setProperty('--accent-text', resolvedTheme === 'dark' ? lightenHex(primary, 40) : primary);
+    root.style.setProperty('--accent-2', secondary);
+    root.style.setProperty('--accent-2-soft', hexToRgba(secondary, 0.2));
+    root.style.setProperty('--accent-2-text', resolvedTheme === 'dark' ? lightenHex(secondary, 45) : secondary);
+    root.style.setProperty('--tint', tint);
+    if (ap.style !== 'solid') {
+      root.style.setProperty(
+        '--glass',
+        resolvedTheme === 'dark'
+          ? `color-mix(in srgb, rgba(22, 31, 27, 0.46) 88%, ${hexToRgba(tint, 0.46)} 12%)`
+          : `color-mix(in srgb, rgba(245, 247, 245, 0.7) 85%, ${hexToRgba(tint, 0.7)} 15%)`
+      );
+    } else {
+      root.style.setProperty('--glass', 'var(--solid)');
+    }
     root.style.setProperty('--text-scale', scaleMap[ap.textSize]);
     root.style.setProperty('--glow', `${ap.glow}%`);
     root.style.setProperty(
@@ -293,6 +357,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             setFocusMinutesToday((m) => m + mins);
             setRoundsFinishedToday((r) => r + 1);
             setRoundNumber((rn) => (rn >= 4 ? 1 : rn + 1));
+            const liveNow = new Date();
             setState((s) => ({
               ...s,
               focusSessions: [
@@ -300,8 +365,8 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   id: `fs-${Date.now()}`,
                   task: selectedTask,
                   area: 'work',
-                  date: DEMO_TODAY,
-                  time: '06:45',
+                  date: getTodayIso(liveNow),
+                  time: formatTime24(liveNow),
                   durationMinutes: mins,
                 },
                 ...s.focusSessions,
@@ -543,22 +608,26 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
 
   const addWaterGlass = (delta: number) =>
-    setState((s) => ({
-      ...s,
-      waterDays: s.waterDays.map((wd) =>
-        wd.date === DEMO_TODAY
-          ? { ...wd, glasses: Math.max(0, Math.min(16, wd.glasses + delta)) }
-          : wd
-      ),
-    }));
+    setState((s) => {
+      const exists = s.waterDays.some((wd) => wd.date === todayIso);
+      const nextDays = exists
+        ? s.waterDays.map((wd) =>
+            wd.date === todayIso
+              ? { ...wd, glasses: Math.max(0, Math.min(16, wd.glasses + delta)) }
+              : wd
+          )
+        : [{ date: todayIso, glasses: Math.max(0, Math.min(16, delta)) }, ...s.waterDays];
+      return { ...s, waterDays: nextDays };
+    });
 
   const setWaterCount = (glasses: number) =>
-    setState((s) => ({
-      ...s,
-      waterDays: s.waterDays.map((wd) =>
-        wd.date === DEMO_TODAY ? { ...wd, glasses } : wd
-      ),
-    }));
+    setState((s) => {
+      const exists = s.waterDays.some((wd) => wd.date === todayIso);
+      const nextDays = exists
+        ? s.waterDays.map((wd) => (wd.date === todayIso ? { ...wd, glasses } : wd))
+        : [{ date: todayIso, glasses }, ...s.waterDays];
+      return { ...s, waterDays: nextDays };
+    });
 
   const adjustWaterGoal = (delta: number) =>
     setState((s) => ({
@@ -568,10 +637,10 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const saveSleepLog = (hours: number, bed: string, woke: string, rested: MoodLevel) => {
     setState((s) => {
-      const rest = s.sleepLogs.filter((l) => l.date !== DEMO_TODAY);
+      const rest = s.sleepLogs.filter((l) => l.date !== todayIso);
       return {
         ...s,
-        sleepLogs: [{ date: DEMO_TODAY, hours, bed, woke, rested }, ...rest],
+        sleepLogs: [{ date: todayIso, hours, bed, woke, rested }, ...rest],
       };
     });
     showToast('Sleep saved');
@@ -579,10 +648,10 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const logMood = (level: MoodLevel, note: string) => {
     setState((s) => {
-      const rest = s.moodLogs.filter((m) => m.date !== DEMO_TODAY);
+      const rest = s.moodLogs.filter((m) => m.date !== todayIso);
       return {
         ...s,
-        moodLogs: [{ date: DEMO_TODAY, level, note: note.trim() || undefined }, ...rest],
+        moodLogs: [{ date: todayIso, level, note: note.trim() || undefined }, ...rest],
       };
     });
     showToast('Mood logged');
@@ -592,12 +661,14 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     entry: Omit<JournalEntry, 'id' | 'date' | 'dateLabel' | 'timeLabel'>
   ) => {
     const id = `j-${Date.now()}`;
+    const liveNow = new Date();
+    const dIso = getTodayIso(liveNow);
     const newItem: JournalEntry = {
       ...entry,
       id,
-      date: DEMO_TODAY,
-      dateLabel: 'Tue 24 Nov',
-      timeLabel: 'Today, 06:45',
+      date: dIso,
+      dateLabel: formatShortDay(dIso).label,
+      timeLabel: `Today, ${formatTime24(liveNow)}`,
     };
     setState((s) => ({ ...s, journalEntries: [newItem, ...s.journalEntries] }));
     showToast('Journal entry saved');
@@ -627,7 +698,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       gratitudeItems: [
         {
           id: `gr-${Date.now()}`,
-          date: DEMO_TODAY,
+          date: todayIso,
           dateLabel: 'TODAY',
           timeLabel: 'Just now',
           text: text.trim(),
@@ -671,7 +742,8 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
   const resetAppearance = () => {
-    setState((s) => ({ ...s, appearance: INITIAL_STATE.appearance }));
+    const defaults = buildInitialState(todayIso).appearance;
+    setState((s) => ({ ...s, appearance: defaults }));
     showToast('Appearance reset to defaults');
   };
 
@@ -699,7 +771,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const resetDemoData = () => {
     setState((s) => ({
-      ...INITIAL_STATE,
+      ...buildInitialState(getTodayIso()),
       appearance: s.appearance,
     }));
     showToast('Demo data restored');
@@ -714,7 +786,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'crestly-focus-sessions.csv';
+    a.download = 'studyra-focus-sessions.csv';
     a.click();
     URL.revokeObjectURL(url);
     showToast('Exported focus sessions CSV');
@@ -725,7 +797,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'crestly-backup.json';
+    a.download = 'studyra-backup.json';
     a.click();
     URL.revokeObjectURL(url);
     showToast('Exported full backup JSON');
@@ -733,6 +805,8 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const value: CrestlyContextValue = {
     state,
+    now,
+    todayIso,
     route,
     navigate,
     sidebarRail,
