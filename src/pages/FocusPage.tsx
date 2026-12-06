@@ -37,6 +37,10 @@ const SOUNDS: Array<{ id: SoundId; title: string; img: string }> = [
   { id: 'forest', title: 'Pine forest', img: '/photos/sound-forest.jpg' },
   { id: 'stream', title: 'Alpine stream', img: '/photos/sound-stream.jpg' },
   { id: 'fire', title: 'Cabin fire', img: '/photos/sound-fire.svg' },
+  { id: 'waves', title: 'Ocean waves', img: '/photos/sound-waves.svg' },
+  { id: 'wind', title: 'Alpine wind', img: '/photos/sound-wind.svg' },
+  { id: 'night', title: 'Night crickets', img: '/photos/sound-night.svg' },
+  { id: 'brown', title: 'Brown noise', img: '/photos/sound-brown.svg' },
 ];
 
 export const FocusPage: React.FC = () => {
@@ -407,6 +411,7 @@ export const FocusPage: React.FC = () => {
                     }}
                   >
                     <div
+                      className="anim-bar-y"
                       style={{
                         width: '100%',
                         maxWidth: 34,
@@ -414,6 +419,7 @@ export const FocusPage: React.FC = () => {
                         borderRadius: '6px 6px 2px 2px',
                         background: d.mins > 0 ? 'var(--accent)' : 'var(--card-2)',
                         opacity: d.mins > 0 ? 0.85 : 0.45,
+                        transformOrigin: '50% 100%',
                         transition: 'height 0.25s var(--ease)',
                       }}
                     />
@@ -529,11 +535,15 @@ export const FocusPage: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
               <input
                 type="range"
+                className="range-slider"
                 min={0}
                 max={100}
                 value={Math.round(soundVolume * 100)}
                 onChange={(e) => setSoundVolume(Number(e.target.value) / 100)}
-                style={{ flex: 1, accentColor: 'var(--accent)' }}
+                style={{
+                  flex: 1,
+                  background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${Math.round(soundVolume * 100)}%, var(--well) ${Math.round(soundVolume * 100)}%, var(--well) 100%)`,
+                }}
               />
               <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600, minWidth: 38 }}>
                 {Math.round(soundVolume * 100)}%

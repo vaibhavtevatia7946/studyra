@@ -76,6 +76,7 @@ export const SettingsPage: React.FC = () => {
     state,
     route,
     navigate,
+    setTheme,
     updateProfile,
     updateAppearance,
     resetAppearance,
@@ -216,7 +217,7 @@ export const SettingsPage: React.FC = () => {
                       role="radio"
                       aria-checked={a.theme === t}
                       className={a.theme === t ? 'is-active' : ''}
-                      onClick={() => updateAppearance({ theme: t })}
+                      onClick={(e) => setTheme(t, e.currentTarget)}
                     >
                       {t.charAt(0).toUpperCase() + t.slice(1)}
                     </button>

@@ -1,6 +1,6 @@
 // Live procedural Web Audio API soundscapes from filtered noise
 
-export type SoundId = 'rain' | 'forest' | 'stream' | 'fire';
+export type SoundId = 'rain' | 'forest' | 'stream' | 'fire' | 'waves' | 'wind' | 'night' | 'brown';
 
 class SoundscapeEngine {
   private ctx: AudioContext | null = null;
@@ -134,6 +134,80 @@ class SoundscapeEngine {
       src.start();
       lfo.start();
       this.activeNodes.push(src, bp, lfo, lfoGain);
+    } else if (id === 'waves') {
+      src.buffer = this.createNoiseBuffer(ctx, 'pink', 6);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 540;
+      const swellGain = ctx.createGain();
+      swellGain.gain.value = 0.55;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.1;
+      const lfoAmp = ctx.createGain();
+      lfoAmp.gain.value = 0.42;
+      const lfoFreq = ctx.createGain();
+      lfoFreq.gain.value = 320;
+      lfo.connect(lfoAmp);
+      lfoAmp.connect(swellGain.gain);
+      lfo.connect(lfoFreq);
+      lfoFreq.connect(lp.frequency);
+      src.connect(lp);
+      lp.connect(swellGain);
+      swellGain.connect(this.masterGain);
+      src.start();
+      lfo.start();
+      this.activeNodes.push(src, lp, swellGain, lfo, lfoAmp, lfoFreq);
+    } else if (id === 'wind') {
+      src.buffer = this.createNoiseBuffer(ctx, 'pink', 6);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 360;
+      bp.Q.value = 1.6;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.14;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 190;
+      lfo.connect(lfoGain);
+      lfoGain.connect(bp.frequency);
+      src.connect(bp);
+      bp.connect(this.masterGain);
+      src.start();
+      lfo.start();
+      this.activeNodes.push(src, bp, lfo, lfoGain);
+    } else if (id === 'night') {
+      src.buffer = this.createNoiseBuffer(ctx, 'brown', 5);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 260;
+      src.connect(lp);
+      lp.connect(this.masterGain);
+      src.start();
+      this.activeNodes.push(src, lp);
+
+      this.crackleTimer = window.setInterval(() => {
+        if (!this.ctx || !this.masterGain || Math.random() > 0.5) return;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = 4150 + Math.random() * 450;
+        const env = this.ctx.createGain();
+        const t = this.ctx.currentTime;
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(0.035, t + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+        osc.connect(env);
+        env.connect(this.masterGain);
+        osc.start(t);
+        osc.stop(t + 0.1);
+      }, 360);
+    } else if (id === 'brown') {
+      src.buffer = this.createNoiseBuffer(ctx, 'brown', 6);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 240;
+      src.connect(lp);
+      lp.connect(this.masterGain);
+      src.start();
+      this.activeNodes.push(src, lp);
     } else {
       src.buffer = this.createNoiseBuffer(ctx, 'brown', 5);
       const lp = ctx.createBiquadFilter();

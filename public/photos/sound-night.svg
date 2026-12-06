@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="ng" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#090f18"/>
+      <stop offset="65%" stop-color="#132233"/>
+      <stop offset="100%" stop-color="#0a1412"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#ng)"/>
+  <circle cx="470" cy="88" r="24" fill="#e9edea" opacity="0.82"/>
+  <circle cx="480" cy="82" r="22" fill="#0d1826"/>
+  <circle cx="110" cy="70" r="1.8" fill="#e9edea" opacity="0.7"/>
+  <circle cx="195" cy="110" r="1.4" fill="#e9edea" opacity="0.5"/>
+  <circle cx="290" cy="58" r="2" fill="#e9edea" opacity="0.65"/>
+  <circle cx="360" cy="125" r="1.5" fill="#e9edea" opacity="0.45"/>
+  <circle cx="530" cy="150" r="1.6" fill="#e9edea" opacity="0.6"/>
+  <circle cx="150" cy="245" r="3" fill="#7fd89c" opacity="0.55"/>
+  <circle cx="340" cy="265" r="2.5" fill="#7fd89c" opacity="0.45"/>
+  <circle cx="440" cy="235" r="3" fill="#7fd89c" opacity="0.5"/>
+  <path d="M0 320 Q150 285 300 315 T600 305 L600 400 L0 400 Z" fill="#08110e"/>
+</svg>

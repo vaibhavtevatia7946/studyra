@@ -139,9 +139,18 @@ html.is-compact {
   --row-h: 38px;
 }
 
-html.is-calm * {
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
+html.is-calm .card[data-lift="true"]:hover {
+  transform: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+
+::view-transition-group(root) {
+  animation: none;
 }
 
 *,
@@ -1245,7 +1254,8 @@ html.is-rail .profile-btn {
   height: 100%;
   border-radius: 999px;
   background: var(--accent);
-  transition: width 0.25s var(--ease);
+  transform-origin: 0% 50%;
+  transition: width 0.55s var(--ease);
 }
 
 /* Focus Ring SVG */
@@ -1986,12 +1996,19 @@ html.is-rail .profile-btn {
   display: block;
   width: 100%;
   border-radius: 6px;
+  transform-origin: 50% 100%;
   transition: height 0.35s var(--ease), background 0.2s ease, border-radius 0.2s ease;
 }
 
-/* Lift micro-interaction on cards when Motion is Full */
-html:not(.is-calm) .card[data-lift="true"]:hover {
-  transform: translateY(-2px);
+/* Lift micro-interaction on cards when Motion is Full (Crestly -4px power3.out) */
+.card {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  html:not(.is-calm) .card:hover {
+    transform: translateY(-4px);
+  }
 }
 
 @media (max-width: 980px) {

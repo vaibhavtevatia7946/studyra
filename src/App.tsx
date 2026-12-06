@@ -22,12 +22,19 @@ const CrestlyShell: React.FC = () => {
 
   // Initial page refresh entrance for sidebar & topbar (Crestly-style)
   useLayoutEffect(() => {
-    if (isCalm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const shell = shellRef.current;
     if (!shell) return;
     const side = shell.querySelector('.side');
     const top = shell.querySelector('.top');
     const footCopy = shell.querySelector('.site-copy');
+
+    if (isCalm) {
+      side?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out', fill: 'backwards' });
+      top?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out', fill: 'backwards' });
+      footCopy?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out', fill: 'backwards' });
+      return;
+    }
 
     side?.animate(
       [
@@ -38,10 +45,10 @@ const CrestlyShell: React.FC = () => {
     );
     top?.animate(
       [
-        { opacity: 0, transform: 'translateY(-10px)' },
+        { opacity: 0, transform: 'translateY(-16px)' },
         { opacity: 1, transform: 'translateY(0)' },
       ],
-      { duration: 550, delay: 60, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
+      { duration: 700, delay: 60, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }
     );
     footCopy?.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: 600,
@@ -51,41 +58,92 @@ const CrestlyShell: React.FC = () => {
     });
   }, []);
 
-  // Staggered card & row entrance on refresh and page switches (Crestly Eo / Do)
+  // Staggered card, bar & row entrance matching Crestly (Oo, ko, Do)
   useLayoutEffect(() => {
-    if (isCalm || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const main = mainRef.current;
     if (!main) return;
 
-    const cards = Array.from(main.querySelectorAll('.card, .page-head'));
-    cards.forEach((card, idx) => {
-      card.animate(
-        [
-          { opacity: 0, transform: 'translateY(18px) scale(0.988)' },
-          { opacity: 1, transform: 'translateY(0) scale(1)' },
-        ],
+    const head = main.querySelector('.page-head');
+    if (head) {
+      head.animate(
+        isCalm
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, transform: 'translateY(18px) scale(0.988)' },
+              { opacity: 1, transform: 'translateY(0) scale(1)' },
+            ],
         {
-          duration: 750,
-          delay: Math.min(idx * 50, 500),
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          duration: isCalm ? 480 : 750,
+          easing: isCalm ? 'ease-out' : 'cubic-bezier(0.16, 1, 0.3, 1)',
+          fill: 'backwards',
+        }
+      );
+    }
+
+    const cards = Array.from(main.querySelectorAll('.card'));
+    cards.forEach((card, idx) => {
+      const tilt = idx % 2 ? 1.6 : -1.6;
+      card.animate(
+        isCalm
+          ? [
+              { opacity: 0, transform: 'translateY(6px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ]
+          : [
+              { opacity: 0, transform: `translateY(30px) rotate(${tilt}deg)` },
+              { opacity: 1, transform: 'translateY(0) rotate(0deg)' },
+            ],
+        {
+          duration: isCalm ? 550 : 900,
+          delay: isCalm ? Math.min(idx * 35, 240) : Math.min(idx * 70, 560),
+          easing: isCalm ? 'cubic-bezier(0.39, 0.575, 0.565, 1)' : 'cubic-bezier(0.16, 1, 0.3, 1)',
           fill: 'backwards',
         }
       );
     });
 
-    const rows = Array.from(main.querySelectorAll('.goal-row, .plan-row, .cal-day, .waking-foot'));
+    if (!isCalm) {
+      const barsY = Array.from(main.querySelectorAll('.pv__bar i, .anim-bar-y'));
+      barsY.forEach((bar, idx) => {
+        bar.animate(
+          [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+          {
+            duration: 900,
+            delay: 140 + Math.min(idx * 30, 420),
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards',
+          }
+        );
+      });
+
+      const fillsX = Array.from(main.querySelectorAll('.progress-fill'));
+      fillsX.forEach((fill, idx) => {
+        fill.animate(
+          [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+          {
+            duration: 850,
+            delay: 180 + Math.min(idx * 40, 300),
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards',
+          }
+        );
+      });
+    }
+
+    const rows = Array.from(main.querySelectorAll('.goal-row, .plan-row, .cal-day, .arow, .waking-foot'));
     rows.forEach((row, idx) => {
       if (row.classList.contains('waking-foot')) {
         row.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: 600,
-          delay: 620,
+          duration: 550,
+          delay: isCalm ? 150 : 580,
           easing: 'ease-out',
           fill: 'backwards',
         });
       } else {
         row.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: 420,
-          delay: 280 + Math.min(idx * 10, 320),
+          duration: isCalm ? 450 : 420,
+          delay: isCalm ? Math.min(idx * 15, 180) : 220 + Math.min(idx * 18, 320),
           easing: 'ease-out',
           fill: 'backwards',
         });
@@ -112,12 +170,18 @@ const CrestlyShell: React.FC = () => {
         btn.classList.contains('btn') ||
         btn.classList.contains('pill-btn') ||
         btn.classList.contains('chip') ||
+        btn.classList.contains('preset') ||
         btn.classList.contains('top__icon') ||
         btn.classList.contains('icon-btn') ||
         btn.classList.contains('stepper-btn') ||
-        btn.classList.contains('search-pill')
+        btn.classList.contains('search-pill') ||
+        btn.classList.contains('goal-check') ||
+        btn.classList.contains('hdot') ||
+        btn.classList.contains('cal-day') ||
+        btn.classList.contains('switch') ||
+        btn.closest('.aseg')
       ) {
-        btn.animate([{ transform: 'scale(0.93)' }, { transform: 'scale(1)' }], {
+        btn.animate([{ transform: 'scale(0.92)' }, { transform: 'scale(1)' }], {
           duration: 420,
           easing: 'cubic-bezier(0.34, 1.65, 0.64, 1)',
         });

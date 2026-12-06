@@ -367,6 +367,7 @@ export const InsightsPage: React.FC = () => {
                           </div>
                         )}
                         <div
+                          className="anim-bar-y"
                           style={{
                             width: '100%',
                             maxWidth: range <= 7 ? 24 : 14,
@@ -374,6 +375,7 @@ export const InsightsPage: React.FC = () => {
                             borderRadius: '6px 6px 2px 2px',
                             background: d.mins > 0 ? 'var(--accent)' : 'var(--card-3)',
                             opacity: isHovered ? 1 : 0.9,
+                            transformOrigin: '50% 100%',
                             transition: 'height 0.25s var(--ease), opacity 0.12s ease',
                           }}
                         />

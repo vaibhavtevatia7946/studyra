@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   AppearanceSettings,
   Area,
@@ -33,7 +34,7 @@ interface CrestlyContextValue {
   sidebarRail: boolean;
   toggleSidebarRail: () => void;
   resolvedTheme: 'dark' | 'light';
-  setTheme: (t: AppearanceSettings['theme']) => void;
+  setTheme: (t: AppearanceSettings['theme'], originEl?: HTMLElement | null) => void;
   // Timer
   timerMode: TimerMode;
   setTimerMode: (mode: TimerMode) => void;
@@ -750,7 +751,46 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast('Appearance reset to defaults');
   };
 
-  const setTheme = (t: AppearanceSettings['theme']) => updateAppearance({ theme: t });
+  const setTheme = (t: AppearanceSettings['theme'], originEl?: HTMLElement | null) => {
+    const nextResolved = t === 'system' ? (systemDark ? 'dark' : 'light') : t;
+    const isCalm =
+      state.appearance.motion === 'calm' ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+    if (resolvedTheme === nextResolved || !doc.startViewTransition || isCalm) {
+      updateAppearance({ theme: t });
+      return;
+    }
+    const rect = originEl?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 40;
+    const y = rect ? rect.top + rect.height / 2 : 40;
+    const maxR = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+    const vt = doc.startViewTransition(() => {
+      flushSync(() => updateAppearance({ theme: t }));
+    });
+    vt.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxR}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 450,
+            easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      })
+      .catch(() => {});
+  };
 
   const updateReminders = (patch: Partial<ReminderSettings>) =>
     setState((s) => ({ ...s, reminders: { ...s.reminders, ...patch } }));

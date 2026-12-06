@@ -206,7 +206,7 @@ export const Topbar: React.FC = () => {
           className="top__icon"
           title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label="Toggle theme"
-          onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
+          onClick={(e) => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark', e.currentTarget)}
         >
           {resolvedTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
         </button>
