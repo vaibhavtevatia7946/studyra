@@ -54,6 +54,7 @@ export const TodayPage: React.FC = () => {
     state,
     now,
     todayIso,
+    setPlannerDate,
     navigate,
     nextQuote,
     toggleGoalDone,
@@ -95,8 +96,21 @@ export const TodayPage: React.FC = () => {
   const wakingPct = getWakingProgressPct(now, state.profile.wakeTime, state.profile.bedTime);
   const nowHour = now.getHours() + now.getMinutes() / 60;
 
-  // Weather popover
+  // Weather popover & live weather for profile city
   const [weatherOpen, setWeatherOpen] = useState(false);
+  const [weather, setWeather] = useState<{
+    temp: number;
+    high: number;
+    low: number;
+    desc: string;
+    sunLabel: string;
+  }>({
+    temp: 18,
+    high: 22,
+    low: 11,
+    desc: 'Clear',
+    sunLabel: 'Sunrise in 46 min',
+  });
   const weatherRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
@@ -107,6 +121,67 @@ export const TodayPage: React.FC = () => {
     document.addEventListener('mousedown', onDoc);
     return () => document.removeEventListener('mousedown', onDoc);
   }, []);
+
+  useEffect(() => {
+    const city = state.profile.city.trim() || 'Delhi';
+    let cancelled = false;
+
+    const codeToLabel = (code: number): string => {
+      if (code === 0) return 'Clear';
+      if (code <= 3) return 'Partly cloudy';
+      if (code <= 48) return 'Foggy';
+      if (code <= 67) return 'Rain';
+      if (code <= 77) return 'Snow';
+      if (code <= 82) return 'Showers';
+      return 'Stormy';
+    };
+
+    const formatSunCountdown = (sunriseIso?: string, sunsetIso?: string): string => {
+      if (!sunriseIso || !sunsetIso) return 'Clear skies';
+      const nowMs = Date.now();
+      const sr = new Date(sunriseIso).getTime();
+      const ss = new Date(sunsetIso).getTime();
+      const diffLabel = (ms: number, prefix: string) => {
+        const mins = Math.max(1, Math.round(ms / 60000));
+        if (mins < 60) return `${prefix} in ${mins} min`;
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return m > 0 ? `${prefix} in ${h}h ${m}m` : `${prefix} in ${h}h`;
+      };
+      if (nowMs < sr) return diffLabel(sr - nowMs, 'Sunrise');
+      if (nowMs < ss) return diffLabel(ss - nowMs, 'Sunset');
+      return diffLabel(sr + 86400000 - nowMs, 'Sunrise');
+    };
+
+    (async () => {
+      try {
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`
+        );
+        const geo = await geoRes.json();
+        const loc = geo?.results?.[0];
+        if (!loc || cancelled) return;
+        const wxRes = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1`
+        );
+        const wx = await wxRes.json();
+        if (cancelled || !wx?.current) return;
+        setWeather({
+          temp: Math.round(wx.current.temperature_2m),
+          high: Math.round(wx.daily?.temperature_2m_max?.[0] ?? wx.current.temperature_2m + 4),
+          low: Math.round(wx.daily?.temperature_2m_min?.[0] ?? wx.current.temperature_2m - 4),
+          desc: codeToLabel(wx.current.weather_code ?? 0),
+          sunLabel: formatSunCountdown(wx.daily?.sunrise?.[0], wx.daily?.sunset?.[0]),
+        });
+      } catch {
+        // keep fallback if offline
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.profile.city]);
 
   // Calendar state (current month default)
   const [calMonth, setCalMonth] = useState(() => ({
@@ -283,7 +358,7 @@ export const TodayPage: React.FC = () => {
                   </div>
                   <div className="popover__item" style={{ cursor: 'default' }}>
                     <Thermometer size={15} />
-                    <span>High 9° · Low -1°</span>
+                    <span>High {weather.high}° · Low {weather.low}°</span>
                   </div>
                   <button
                     type="button"
@@ -307,14 +382,14 @@ export const TodayPage: React.FC = () => {
                 <Sunrise size={18} />
               </div>
               <div>
-                <div style={{ fontSize: 'var(--fs-md)', fontWeight: 600 }}>18°C</div>
+                <div style={{ fontSize: 'var(--fs-md)', fontWeight: 600 }}>{weather.temp}°C</div>
                 <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
-                  Clear · {state.profile.city}
+                  {weather.desc} · {state.profile.city}
                 </div>
               </div>
             </div>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>
-              Sunrise in <strong style={{ color: 'var(--ink)' }}>46 min</strong>
+              {weather.sunLabel}
             </div>
           </div>
         </div>
@@ -379,7 +454,10 @@ export const TodayPage: React.FC = () => {
                     key={cell.date}
                     type="button"
                     className={`cal-day ${!cell.inMonth ? 'is-out' : ''} ${isToday ? 'is-today' : ''}`}
-                    onClick={() => navigate('/planner/day')}
+                    onClick={() => {
+                      setPlannerDate(cell.date);
+                      navigate('/planner/day');
+                    }}
                   >
                     <span className="cal-num">{cell.num}</span>
                     <span className="cal-dots">

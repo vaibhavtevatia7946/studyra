@@ -26,6 +26,8 @@ interface CrestlyContextValue {
   state: CrestlyState;
   now: Date;
   todayIso: string;
+  plannerDate: string;
+  setPlannerDate: (d: string) => void;
   route: string;
   navigate: (path: string) => void;
   sidebarRail: boolean;
@@ -181,6 +183,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const todayIso = useMemo(() => getTodayIso(now), [now]);
+  const [plannerDate, setPlannerDate] = useState<string>(() => getTodayIso());
 
   const [state, setState] = useState<CrestlyState>(loadInitialState);
 
@@ -807,6 +810,8 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     state,
     now,
     todayIso,
+    plannerDate,
+    setPlannerDate,
     route,
     navigate,
     sidebarRail,

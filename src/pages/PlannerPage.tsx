@@ -27,6 +27,8 @@ export const PlannerPage: React.FC = () => {
     state,
     now,
     todayIso,
+    plannerDate: selectedDate,
+    setPlannerDate: setSelectedDate,
     route,
     navigate,
     setNewModal,
@@ -40,11 +42,16 @@ export const PlannerPage: React.FC = () => {
     ? 'month'
     : 'day';
 
-  const [selectedDate, setSelectedDate] = useState(todayIso);
   const [monthCursor, setMonthCursor] = useState(() => ({
     year: now.getFullYear(),
     month: now.getMonth(),
   }));
+  const [dragState, setDragState] = useState<{
+    id: string;
+    startY: number;
+    originHour: number;
+    previewHour: number;
+  } | null>(null);
   const nowHour = now.getHours() + now.getMinutes() / 60;
   const nowLabel = formatTime24(now);
 
@@ -217,14 +224,53 @@ export const PlannerPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Blocks */}
+              {/* Blocks (drag vertically or use ArrowUp/ArrowDown to nudge by 15 min) */}
               {dayBlocks.map((b) => {
-                const top = Math.max(0, (b.startHour - 5) * pxPerHour + 2);
+                const effectiveHour = dragState?.id === b.id ? dragState.previewHour : b.startHour;
+                const top = Math.max(0, (effectiveHour - 5) * pxPerHour + 2);
                 const height = Math.max(28, (b.durationMinutes / 60) * pxPerHour - 4);
                 const areaColor = AREA_META[b.area].color;
                 return (
                   <div
                     key={b.id}
+                    tabIndex={0}
+                    role="group"
+                    aria-label={`${b.title}, ${formatHourRange(effectiveHour, b.durationMinutes)}. Use arrow keys or drag to move.`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        const delta = e.key === 'ArrowUp' ? -0.25 : 0.25;
+                        const next = Math.max(5, Math.min(21.75, Math.round((b.startHour + delta) * 4) / 4));
+                        updatePlannerBlock(b.id, { startHour: next });
+                      }
+                    }}
+                    onPointerDown={(e) => {
+                      if ((e.target as HTMLElement).closest('button')) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDragState({
+                        id: b.id,
+                        startY: e.clientY,
+                        originHour: b.startHour,
+                        previewHour: b.startHour,
+                      });
+                    }}
+                    onPointerMove={(e) => {
+                      if (!dragState || dragState.id !== b.id) return;
+                      const deltaHours = (e.clientY - dragState.startY) / pxPerHour;
+                      const snapped = Math.max(
+                        5,
+                        Math.min(21.75, Math.round((dragState.originHour + deltaHours) * 4) / 4)
+                      );
+                      setDragState((prev) => (prev ? { ...prev, previewHour: snapped } : null));
+                    }}
+                    onPointerUp={() => {
+                      if (!dragState || dragState.id !== b.id) return;
+                      if (dragState.previewHour !== b.startHour) {
+                        updatePlannerBlock(b.id, { startHour: dragState.previewHour });
+                      }
+                      setDragState(null);
+                    }}
+                    onPointerCancel={() => setDragState(null)}
                     style={{
                       position: 'absolute',
                       left: 56,
@@ -235,18 +281,22 @@ export const PlannerPage: React.FC = () => {
                       padding: '6px 12px',
                       background: 'var(--card-2)',
                       borderLeft: `3px solid ${areaColor}`,
-                      boxShadow: 'inset 0 0 0 1px var(--line)',
+                      boxShadow: dragState?.id === b.id ? '0 8px 20px rgba(0,0,0,0.35), inset 0 0 0 1px var(--accent)' : 'inset 0 0 0 1px var(--line)',
                       display: 'flex',
                       alignItems: 'flex-start',
                       justifyContent: 'space-between',
                       gap: 8,
+                      cursor: dragState?.id === b.id ? 'grabbing' : 'grab',
+                      userSelect: 'none',
+                      touchAction: 'none',
+                      zIndex: dragState?.id === b.id ? 6 : 2,
                     }}
                   >
                     <div>
                       <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>{b.title}</div>
                       {height >= 44 && (
                         <div style={{ fontSize: 11, color: 'var(--muted)' }}>
-                          {formatHourRange(b.startHour, b.durationMinutes)}
+                          {formatHourRange(effectiveHour, b.durationMinutes)}
                         </div>
                       )}
                     </div>

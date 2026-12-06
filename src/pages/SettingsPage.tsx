@@ -616,16 +616,34 @@ export const SettingsPage: React.FC = () => {
                     <div style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>{item.title}</div>
                     <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>{item.desc}</div>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={item.title}
-                    className={`switch ${on ? 'is-on' : ''}`}
-                    onClick={() => updateReminders({ [item.key]: !on })}
-                  >
-                    <div className="switch__thumb" />
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {item.key === 'drinkWater' && (
+                      <div className="aseg" role="radiogroup" aria-label="Water reminder interval">
+                        {[30, 45, 60, 90].map((mins) => (
+                          <button
+                            key={mins}
+                            type="button"
+                            role="radio"
+                            aria-checked={r.waterIntervalMin === mins}
+                            className={r.waterIntervalMin === mins ? 'is-active' : ''}
+                            onClick={() => updateReminders({ waterIntervalMin: mins })}
+                          >
+                            {mins}m
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={item.title}
+                      className={`switch ${on ? 'is-on' : ''}`}
+                      onClick={() => updateReminders({ [item.key]: !on })}
+                    >
+                      <div className="switch__thumb" />
+                    </button>
+                  </div>
                 </div>
               );
             })}

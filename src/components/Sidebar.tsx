@@ -453,7 +453,7 @@ export const Sidebar: React.FC = () => {
                 style={{ color: 'var(--bad)' }}
                 onClick={() => {
                   setAccountOpen(false);
-                  showToast('Signed in as demo account Elif Demir');
+                  showToast(`Signed in as ${state.profile.name}`);
                 }}
               >
                 <LogOut size={15} />
