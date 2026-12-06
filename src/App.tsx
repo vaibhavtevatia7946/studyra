@@ -15,10 +15,24 @@ import { SettingsPage } from './pages/SettingsPage';
 import { HelpPage } from './pages/HelpPage';
 
 const CrestlyShell: React.FC = () => {
-  const { state, route } = useCrestly();
+  const { state, route, playingYoutube, soundVolume } = useCrestly();
   const isCalm = state.appearance.motion === 'calm';
   const shellRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const ytFrameRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const win = ytFrameRef.current?.contentWindow;
+    if (!win || !playingYoutube) return;
+    win.postMessage(
+      JSON.stringify({
+        event: 'command',
+        func: 'setVolume',
+        args: [Math.round(soundVolume * 100)],
+      }),
+      '*'
+    );
+  }, [soundVolume, playingYoutube]);
 
   // Initial page refresh entrance for sidebar & topbar (Crestly-style)
   useLayoutEffect(() => {
@@ -227,6 +241,38 @@ const CrestlyShell: React.FC = () => {
       </div>
 
       <Overlays />
+
+      {playingYoutube && (
+        <iframe
+          key={playingYoutube.videoId}
+          ref={ytFrameRef}
+          title={playingYoutube.title}
+          src={`https://www.youtube-nocookie.com/embed/${playingYoutube.videoId}?autoplay=1&loop=1&playlist=${playingYoutube.videoId}&enablejsapi=1&controls=0`}
+          allow="autoplay; encrypted-media"
+          onLoad={() => {
+            window.setTimeout(() => {
+              ytFrameRef.current?.contentWindow?.postMessage(
+                JSON.stringify({
+                  event: 'command',
+                  func: 'setVolume',
+                  args: [Math.round(soundVolume * 100)],
+                }),
+                '*'
+              );
+            }, 450);
+          }}
+          style={{
+            position: 'fixed',
+            width: 1,
+            height: 1,
+            opacity: 0,
+            pointerEvents: 'none',
+            border: 0,
+            left: -9999,
+            top: -9999,
+          }}
+        />
+      )}
     </>
   );
 };

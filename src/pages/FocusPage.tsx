@@ -73,10 +73,14 @@ export const FocusPage: React.FC = () => {
     customTracks,
     addCustomTrack,
     deleteCustomTrack,
+    youtubeTracks,
+    addYoutubeTrack,
+    deleteYoutubeTrack,
     exportSessionsCsv,
   } = useCrestly();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [ytInput, setYtInput] = useState('');
 
   const tab = route.endsWith('/sessions')
     ? 'sessions'
@@ -546,6 +550,78 @@ export const FocusPage: React.FC = () => {
               );
             })}
 
+            {youtubeTracks.map((yt) => {
+              const active = playingSound === yt.id;
+              return (
+                <div
+                  key={yt.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => toggleSound(yt.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleSound(yt.id);
+                    }
+                  }}
+                  className="card glass"
+                  style={{
+                    padding: 0,
+                    overflow: 'hidden',
+                    minHeight: 205,
+                    border: active ? '2px solid var(--accent)' : '0',
+                    textAlign: 'left',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    cursor: 'pointer',
+                    background: 'radial-gradient(circle at 70% 25%, rgba(58, 147, 198, 0.25), rgba(10, 15, 22, 0.92))',
+                  }}
+                >
+                  <img
+                    src={yt.thumb}
+                    alt={yt.title}
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      background: 'linear-gradient(rgba(8,14,11,0.18) 28%, rgba(8,14,11,0.88))',
+                    }}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, position: 'relative', zIndex: 1 }}>
+                    <span className="pill" style={{ fontSize: 10, padding: '3px 8px', background: 'rgba(10,16,13,0.55)', color: '#f3f6f2' }}>
+                      <Music size={11} style={{ marginRight: 4 }} />
+                      YOUTUBE
+                    </span>
+                    {!yt.builtin && (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label={`Remove ${yt.title}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          deleteYoutubeTrack(yt.id);
+                        }}
+                        style={{ width: 28, height: 28, background: 'rgba(0,0,0,0.45)', color: '#f3f6f2' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ position: 'relative', zIndex: 1, padding: 16, color: '#f3f6f2' }}>
+                    <div style={{ fontSize: 'var(--fs-lg)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {yt.title}
+                    </div>
+                    <div style={{ fontSize: 'var(--fs-xs)', color: active ? '#7fd89c' : 'rgba(243,246,242,0.75)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {active ? `Playing · ${yt.subtitle}` : `${yt.subtitle} · Tap to play`}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
             {customTracks.map((trk) => {
               const active = playingSound === trk.id;
               return (
@@ -666,6 +742,35 @@ export const FocusPage: React.FC = () => {
             <p style={{ margin: '14px 0 0', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
               Made live in your browser from filtered noise — nothing to download. It keeps playing while you move between pages.
             </p>
+          </div>
+
+          <div className="card glass">
+            <div className="card-kicker" style={{ marginBottom: 12 }}>
+              <Music size={14} style={{ color: 'var(--accent)' }} />
+              ADD YOUTUBE FOCUS AUDIO
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!ytInput.trim()) return;
+                void addYoutubeTrack(ytInput);
+                setYtInput('');
+              }}
+              style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+            >
+              <input
+                type="url"
+                className="input"
+                placeholder="Paste any YouTube link (e.g. https://www.youtube.com/watch?v=...)"
+                value={ytInput}
+                onChange={(e) => setYtInput(e.target.value)}
+                style={{ flex: '1 1 260px' }}
+              />
+              <button type="submit" className="btn btn--primary">
+                <Plus size={15} />
+                <span>Add & play</span>
+              </button>
+            </form>
           </div>
         </>
       )}

@@ -25,6 +25,53 @@ export interface CustomTrackView {
   url: string;
 }
 
+export interface YoutubeTrack {
+  id: string;
+  videoId: string;
+  title: string;
+  subtitle: string;
+  thumb: string;
+  builtin?: boolean;
+}
+
+const YT_STORAGE_KEY = 'studyra-yt-tracks-v1';
+
+const BUILTIN_YT_TRACKS: YoutubeTrack[] = [
+  {
+    id: 'yt-snowfall',
+    videoId: 'LlN8MPS7KQs',
+    title: 'Snowfall',
+    subtitle: 'øneheart x reidenshi',
+    thumb: 'https://i.ytimg.com/vi/LlN8MPS7KQs/hqdefault.jpg',
+    builtin: true,
+  },
+  {
+    id: 'yt-experience',
+    videoId: 'eUDVUZZyA0M',
+    title: 'Experience',
+    subtitle: 'Ludovico Einaudi',
+    thumb: 'https://i.ytimg.com/vi/eUDVUZZyA0M/hqdefault.jpg',
+    builtin: true,
+  },
+];
+
+function extractYoutubeVideoId(raw: string): string | null {
+  const input = raw.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
+  try {
+    const u = new URL(input);
+    if (u.hostname.includes('youtu.be')) {
+      const id = u.pathname.replace(/^\//, '').split('/')[0];
+      return id && id.length >= 6 ? id : null;
+    }
+    if (u.searchParams.get('v')) return u.searchParams.get('v');
+    const match = u.pathname.match(/\/(embed|shorts|live)\/([^/?]+)/);
+    return match ? match[2] : null;
+  } catch {
+    return null;
+  }
+}
+
 const STORAGE_KEY = 'studyra-state-v3';
 const LEGACY_STORAGE_KEY = 'studyra-state-v2';
 
@@ -64,6 +111,10 @@ interface CrestlyContextValue {
   customTracks: CustomTrackView[];
   addCustomTrack: (file: File) => Promise<void>;
   deleteCustomTrack: (id: string) => Promise<void>;
+  youtubeTracks: YoutubeTrack[];
+  playingYoutube: YoutubeTrack | null;
+  addYoutubeTrack: (url: string) => Promise<void>;
+  deleteYoutubeTrack: (id: string) => void;
   // Global modals
   searchOpen: boolean;
   setSearchOpen: (v: boolean) => void;
@@ -215,6 +266,32 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [playingSound, setPlayingSound] = useState<SoundId | null>(null);
   const [soundVolume, setSoundVolumeState] = useState(0.5);
   const [customTracks, setCustomTracks] = useState<CustomTrackView[]>([]);
+  const [userYoutubeTracks, setUserYoutubeTracks] = useState<YoutubeTrack[]>(() => {
+    try {
+      const saved = localStorage.getItem(YT_STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as YoutubeTrack[]) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(YT_STORAGE_KEY, JSON.stringify(userYoutubeTracks));
+    } catch {
+      // ignore
+    }
+  }, [userYoutubeTracks]);
+
+  const youtubeTracks = useMemo(
+    () => [...BUILTIN_YT_TRACKS, ...userYoutubeTracks],
+    [userYoutubeTracks]
+  );
+
+  const playingYoutube = useMemo(
+    () => youtubeTracks.find((t) => t.id === playingSound) ?? null,
+    [youtubeTracks, playingSound]
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -496,6 +573,12 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const toggleSound = (id: SoundId) => {
+    const yt = youtubeTracks.find((t) => t.id === id);
+    if (yt) {
+      soundEngine.stop();
+      setPlayingSound((prev) => (prev === id ? null : id));
+      return;
+    }
     const custom = customTracks.find((t) => t.id === id);
     const next = custom ? soundEngine.playCustom(id, custom.url) : soundEngine.play(id);
     setPlayingSound(next);
@@ -522,6 +605,52 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await removeCustomTrack(id);
     setCustomTracks((prev) => prev.filter((t) => t.id !== id));
     showToast('Removed audio track');
+  };
+
+  const addYoutubeTrack = async (url: string) => {
+    const videoId = extractYoutubeVideoId(url);
+    if (!videoId) {
+      showToast('Paste a valid YouTube link');
+      return;
+    }
+    const existing = youtubeTracks.find((t) => t.videoId === videoId);
+    if (existing) {
+      soundEngine.stop();
+      setPlayingSound(existing.id);
+      showToast(`Playing "${existing.title}"`);
+      return;
+    }
+    let title = 'YouTube focus audio';
+    let subtitle = 'YouTube';
+    try {
+      const res = await fetch(
+        `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.title) title = String(data.title);
+        if (data?.author_name) subtitle = String(data.author_name);
+      }
+    } catch {
+      // fallback to default title
+    }
+    const track: YoutubeTrack = {
+      id: `yt-${Date.now()}`,
+      videoId,
+      title,
+      subtitle,
+      thumb: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    };
+    setUserYoutubeTracks((prev) => [...prev, track]);
+    soundEngine.stop();
+    setPlayingSound(track.id);
+    showToast(`Added "${title}"`);
+  };
+
+  const deleteYoutubeTrack = (id: string) => {
+    if (playingSound === id) setPlayingSound(null);
+    setUserYoutubeTracks((prev) => prev.filter((t) => t.id !== id));
+    showToast('Removed YouTube audio');
   };
 
   const setSoundVolume = (vol: number) => {
@@ -926,6 +1055,10 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     customTracks,
     addCustomTrack,
     deleteCustomTrack,
+    youtubeTracks,
+    playingYoutube,
+    addYoutubeTrack,
+    deleteYoutubeTrack,
     searchOpen,
     setSearchOpen,
     shortcutsOpen,
