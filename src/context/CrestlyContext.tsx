@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   AppearanceSettings,
@@ -74,6 +74,22 @@ function extractYoutubeVideoId(raw: string): string | null {
 
 const STORAGE_KEY = 'studyra-state-v3';
 const LEGACY_STORAGE_KEY = 'studyra-state-v2';
+const ACTIVE_USER_KEY = 'studyra_active_user_v1';
+const DEMO_EMAIL = 'vaibhav@studyra.app';
+
+function getAccountStorageKey(email?: string): string {
+  const clean = (email || '').trim().toLowerCase();
+  if (!clean || clean === DEMO_EMAIL) return STORAGE_KEY;
+  return `studyra-state-user:${clean}`;
+}
+
+function getInitialActiveKey(): string {
+  try {
+    return getAccountStorageKey(localStorage.getItem(ACTIVE_USER_KEY) || '');
+  } catch {
+    return STORAGE_KEY;
+  }
+}
 
 export type NewModalKind = null | 'goal' | 'habit' | 'block' | 'entry';
 
@@ -213,34 +229,46 @@ function normalizeHex(hex: string): string | null {
   return `#${full.toLowerCase()}`;
 }
 
-function loadInitialState(): CrestlyState {
+function loadStateForKey(
+  storageKey: string,
+  profileOverride?: Partial<ProfileSettings>
+): CrestlyState {
   const fresh = buildInitialState(getTodayIso());
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(storageKey);
     if (saved) {
       const parsed = JSON.parse(saved);
       return {
         ...fresh,
         ...parsed,
-        profile: { ...fresh.profile, ...(parsed.profile || {}) },
+        profile: { ...fresh.profile, ...(parsed.profile || {}), ...(profileOverride || {}) },
         appearance: { ...fresh.appearance, ...(parsed.appearance || {}) },
         reminders: { ...fresh.reminders, ...(parsed.reminders || {}) },
       };
     }
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (legacy) {
-      const parsed = JSON.parse(legacy);
-      return {
-        ...fresh,
-        profile: { ...fresh.profile, ...(parsed.profile || {}) },
-        appearance: { ...fresh.appearance, ...(parsed.appearance || {}) },
-        reminders: { ...fresh.reminders, ...(parsed.reminders || {}) },
-      };
+    if (storageKey === STORAGE_KEY) {
+      const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacy) {
+        const parsed = JSON.parse(legacy);
+        return {
+          ...fresh,
+          profile: { ...fresh.profile, ...(parsed.profile || {}), ...(profileOverride || {}) },
+          appearance: { ...fresh.appearance, ...(parsed.appearance || {}) },
+          reminders: { ...fresh.reminders, ...(parsed.reminders || {}) },
+        };
+      }
     }
   } catch {
     // ignore storage errors
   }
-  return fresh;
+  return {
+    ...fresh,
+    profile: { ...fresh.profile, ...(profileOverride || {}) },
+  };
+}
+
+function loadInitialState(): CrestlyState {
+  return loadStateForKey(getInitialActiveKey());
 }
 
 export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -262,6 +290,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [plannerDate, setPlannerDate] = useState<string>(() => getTodayIso());
 
   const [state, setState] = useState<CrestlyState>(loadInitialState);
+  const activeKeyRef = useRef<string>(getInitialActiveKey());
 
   const [route, setRoute] = useState<string>(() => normalizePath(window.location.pathname));
   const [sidebarRail, setSidebarRail] = useState(false);
@@ -343,10 +372,10 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Persist state
+  // Persist state strictly under the active user's account key
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(activeKeyRef.current, JSON.stringify(state));
     } catch {
       // ignore
     }
@@ -1057,16 +1086,23 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const activateUserWorkspace = (email: string, profileOverride?: Partial<ProfileSettings>) => {
+    const cleanEmail = email.trim().toLowerCase() || DEMO_EMAIL;
+    const nextKey = getAccountStorageKey(cleanEmail);
+    activeKeyRef.current = nextKey;
+    try {
+      localStorage.setItem(ACTIVE_USER_KEY, cleanEmail);
+    } catch {
+      // ignore storage errors
+    }
+    setState(loadStateForKey(nextKey, profileOverride));
+  };
+
   const loginWithDemo = () => {
-    setState((s) => ({
-      ...s,
-      profile: {
-        ...s.profile,
-        name: 'Vaibhav Tevatia',
-        email: 'vaibhav@studyra.app',
-        city: s.profile.city || 'Delhi',
-      },
-    }));
+    activateUserWorkspace(DEMO_EMAIL, {
+      name: 'Vaibhav Tevatia',
+      email: DEMO_EMAIL,
+    });
     persistAuth(true);
     navigate('/today');
     showToast('Welcome back, Vaibhav');
@@ -1101,10 +1137,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       } catch {
         // ignore storage errors
       }
-      setState((s) => ({
-        ...s,
-        profile: { ...s.profile, name: displayName, email: cleanEmail },
-      }));
+      activateUserWorkspace(cleanEmail, { name: displayName, email: cleanEmail });
       persistAuth(true);
       navigate('/today');
       showToast(`Account created · Welcome, ${displayName}`);
@@ -1126,14 +1159,10 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         : cleanEmail) ||
       state.profile.name;
 
-    setState((s) => ({
-      ...s,
-      profile: {
-        ...s.profile,
-        name: inferredName,
-        email: cleanEmail.includes('@') ? cleanEmail : s.profile.email,
-      },
-    }));
+    activateUserWorkspace(cleanEmail, {
+      name: inferredName,
+      email: cleanEmail.includes('@') ? cleanEmail : undefined,
+    });
     persistAuth(true);
     navigate('/today');
     showToast(`Welcome back, ${inferredName}`);
@@ -1146,15 +1175,11 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     email: string;
   }) => {
     const displayName = opts.name.trim() || 'Vaibhav Tevatia';
-    const displayEmail = opts.email.trim() || 'vaibhav@studyra.app';
-    setState((s) => ({
-      ...s,
-      profile: {
-        ...s.profile,
-        name: displayName,
-        email: displayEmail,
-      },
-    }));
+    const displayEmail = opts.email.trim().toLowerCase() || DEMO_EMAIL;
+    activateUserWorkspace(displayEmail, {
+      name: displayName,
+      email: displayEmail,
+    });
     persistAuth(true);
     navigate('/today');
     showToast(`Signed in with ${opts.provider} as ${displayName}`);
