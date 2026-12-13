@@ -223,7 +223,11 @@ const CrestlyShell: React.FC = () => {
     return (
       <>
         <LoginPage />
-        {toast && <div className="toast" role="status">{toast}</div>}
+        {toast && (
+          <div className="toast" role="status" style={{ top: 18, bottom: 'auto' }}>
+            {toast}
+          </div>
+        )}
       </>
     );
   }

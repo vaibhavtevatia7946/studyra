@@ -399,8 +399,13 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Document title sync
   useEffect(() => {
+    if (!isAuthenticated || route === '/login') {
+      document.title = 'Sign in — Studyra';
+      return;
+    }
     const segs = route.split('/').filter(Boolean);
     const labelMap: Record<string, string> = {
+      login: 'Sign in',
       today: 'Today',
       focus: 'Focus',
       timer: 'Timer',
@@ -438,7 +443,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const first = labelMap[segs[0] || 'today'] || 'Today';
     const second = segs[1] ? labelMap[segs[1]] : null;
     document.title = second ? `${second} · ${first} — Studyra` : `${first} — Studyra`;
-  }, [route]);
+  }, [route, isAuthenticated]);
 
   // Theme resolution
   const [systemDark, setSystemDark] = useState(() =>
