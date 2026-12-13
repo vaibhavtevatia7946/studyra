@@ -379,13 +379,14 @@ html.is-rail .shell {
   position: absolute;
   top: 0;
   left: 0;
+  width: 100%;
   z-index: 0;
   border-radius: 12px;
   background: var(--accent);
   box-shadow: 0 0 calc(var(--glow) * 0.45) var(--accent-soft);
   pointer-events: none;
   opacity: 0;
-  will-change: transform, width, height;
+  will-change: clip-path, opacity;
 }
 
 .snav__group {

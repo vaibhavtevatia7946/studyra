@@ -54,7 +54,8 @@ export const Sidebar: React.FC = () => {
   const accountRef = useRef<HTMLDivElement>(null);
   const navScrollRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
-  const prevPillRectRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
+  const currentInsetRef = useRef<{ top: number; right: number; bottom: number; left: number } | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -69,83 +70,117 @@ export const Sidebar: React.FC = () => {
   const openGoalsCount = state.dailyGoals.filter((g) => !g.done).length;
   const section = route.split('/').filter(Boolean)[0] || 'today';
 
-  // Liquid sliding green pill animation (Crestly-style)
+  // Solid green clip-path sweep transition (Crestly-style)
   useLayoutEffect(() => {
     const container = navScrollRef.current;
     const pill = pillRef.current;
     if (!container || !pill) return;
 
+    const easePower3Out = (t: number) => 1 - Math.pow(1 - t, 3);
+    const easePower3InOut = (t: number) =>
+      t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+    const applyClip = (inset: { top: number; right: number; bottom: number; left: number }) => {
+      currentInsetRef.current = inset;
+      pill.style.clipPath = `inset(${inset.top}px ${inset.right}px ${inset.bottom}px ${inset.left}px round 12px)`;
+    };
+
     const updatePill = (animate: boolean) => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+
       const activeEl = container.querySelector('.snav__item.is-active') as HTMLElement | null;
       if (!activeEl) {
         pill.style.opacity = '0';
         return;
       }
 
-      const nextRect = {
-        left: activeEl.offsetLeft,
-        top: activeEl.offsetTop,
-        width: activeEl.offsetWidth,
-        height: activeEl.offsetHeight,
-      };
-
-      const prev = prevPillRectRef.current;
-      prevPillRectRef.current = nextRect;
-
-      pill.style.width = `${nextRect.width}px`;
-      pill.style.height = `${nextRect.height}px`;
-      pill.style.transform = `translate3d(${nextRect.left}px, ${nextRect.top}px, 0)`;
+      const boxW = container.clientWidth;
+      const boxH = Math.max(container.clientHeight, container.scrollHeight);
+      pill.style.height = `${boxH}px`;
       pill.style.opacity = '1';
 
+      const target = {
+        top: activeEl.offsetTop,
+        right: Math.max(0, boxW - (activeEl.offsetLeft + activeEl.offsetWidth)),
+        bottom: Math.max(0, boxH - (activeEl.offsetTop + activeEl.offsetHeight)),
+        left: activeEl.offsetLeft,
+      };
+
+      const start = currentInsetRef.current;
       const reduced =
         state.appearance.motion === 'calm' ||
         window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (!animate || reduced || !prev) return;
-      if (Math.abs(prev.top - nextRect.top) < 1 && Math.abs(prev.left - nextRect.left) < 1) return;
 
-      const dy = prev.top - nextRect.top;
-      const dx = prev.left - nextRect.left;
-      const stretchY = Math.min(1.24, 1 + Math.abs(dy) / 360);
-
-      pill.animate(
-        [
-          {
-            transform: `translate3d(${prev.left}px, ${prev.top}px, 0) scaleY(1)`,
-            width: `${prev.width}px`,
-            height: `${prev.height}px`,
-          },
-          {
-            transform: `translate3d(${(prev.left + nextRect.left) / 2}px, ${(prev.top + nextRect.top) / 2}px, 0) scaleY(${stretchY})`,
-            width: `${(prev.width + nextRect.width) / 2}px`,
-            height: `${nextRect.height}px`,
-            offset: 0.42,
-          },
-          {
-            transform: `translate3d(${nextRect.left}px, ${nextRect.top}px, 0) scaleY(1)`,
-            width: `${nextRect.width}px`,
-            height: `${nextRect.height}px`,
-          },
-        ],
-        {
-          duration: 380,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        }
-      );
-
-      // Subtle bounce on destination nav icon (Crestly Fo)
-      const svg = activeEl.querySelector('svg');
-      if (svg && !dx) {
-        svg.animate([{ transform: 'scale(0.72)' }, { transform: 'scale(1)' }], {
-          duration: 520,
-          easing: 'cubic-bezier(0.34, 1.75, 0.64, 1)',
-        });
+      if (!animate || reduced || !start) {
+        applyClip(target);
+        return;
       }
+
+      const unchanged =
+        Math.abs(start.top - target.top) < 0.5 &&
+        Math.abs(start.right - target.right) < 0.5 &&
+        Math.abs(start.bottom - target.bottom) < 0.5 &&
+        Math.abs(start.left - target.left) < 0.5;
+      if (unchanged) {
+        applyClip(target);
+        return;
+      }
+
+      const movingDown = target.top > start.top;
+      const topDuration = movingDown ? 550 : 360;
+      const bottomDuration = movingDown ? 360 : 550;
+      const sideDuration = 450;
+      const maxDuration = 550;
+      const t0 = performance.now();
+
+      const step = (now: number) => {
+        const elapsed = now - t0;
+        const pTop = Math.min(1, elapsed / topDuration);
+        const pBottom = Math.min(1, elapsed / bottomDuration);
+        const pSide = Math.min(1, elapsed / sideDuration);
+
+        const eTop = movingDown ? easePower3InOut(pTop) : easePower3Out(pTop);
+        const eBottom = movingDown ? easePower3Out(pBottom) : easePower3InOut(pBottom);
+        const eSide = easePower3InOut(pSide);
+
+        applyClip({
+          top: start.top + (target.top - start.top) * eTop,
+          right: start.right + (target.right - start.right) * eSide,
+          bottom: start.bottom + (target.bottom - start.bottom) * eBottom,
+          left: start.left + (target.left - start.left) * eSide,
+        });
+
+        if (elapsed < maxDuration) {
+          rafRef.current = requestAnimationFrame(step);
+        } else {
+          rafRef.current = null;
+          applyClip(target);
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(step);
     };
 
     updatePill(true);
+
     const onResize = () => updatePill(false);
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => updatePill(false)) : null;
+    observer?.observe(container);
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      observer?.disconnect();
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
   }, [section, sidebarRail, state.appearance.motion]);
 
   const totalForMode = focusLengths[timerMode] * 60;
