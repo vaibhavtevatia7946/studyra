@@ -527,6 +527,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: center;
+  text-align: center;
   color: #f2f5f2;
   opacity: 0;
   transition: opacity 0.24s ease var(--verso-cover);
@@ -539,10 +541,14 @@
 
 .verso-welcome--signin {
   grid-column: 2;
+  padding-left: 72px;
+  padding-right: 40px;
 }
 
 .verso-welcome--signup {
   grid-column: 1;
+  padding-left: 40px;
+  padding-right: 72px;
 }
 
 .verso-welcome__eyebrow {
@@ -791,11 +797,13 @@
   .verso-welcome--signin {
     grid-column: 1;
     grid-row: 2;
+    padding: 28px;
   }
 
   .verso-welcome--signup {
     grid-column: 1;
     grid-row: 1;
+    padding: 28px;
   }
 }
 
