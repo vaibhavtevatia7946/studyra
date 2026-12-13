@@ -744,26 +744,52 @@
 }
 
 @media (max-width: 880px) {
+  .verso-room {
+    padding: 20px 12px 28px;
+    align-items: flex-start;
+  }
+
+  .verso-stage {
+    gap: 14px;
+  }
+
   .verso-auth {
-    max-width: 520px;
+    width: 100%;
+    max-width: 480px;
+    border-radius: 22px;
   }
 
   .verso-auth__face {
     grid-template-columns: 1fr;
     grid-template-rows: 1fr 1fr;
-    min-height: 820px;
+    min-height: 0;
   }
 
   .verso-pane {
-    padding: 28px 26px;
+    padding: 26px 22px;
   }
 
   .verso-pane:first-child {
     grid-row: 1;
+    padding-bottom: 42px;
   }
 
   .verso-pane:last-child {
     grid-row: 2;
+    padding-top: 42px;
+  }
+
+  .verso-field__input {
+    font-size: 16px;
+  }
+
+  .verso-socials {
+    gap: 6px;
+  }
+
+  .verso-social-btn {
+    font-size: 12px;
+    padding: 0 6px;
   }
 
   .verso-band {
@@ -801,19 +827,30 @@
   }
 
   .verso-welcome {
-    padding: 28px;
+    padding: 36px 24px;
+    align-items: flex-start;
+    text-align: left;
   }
 
   .verso-welcome--signin {
     grid-column: 1;
     grid-row: 2;
-    padding: 28px;
+    padding: 42px 24px 28px;
   }
 
   .verso-welcome--signup {
     grid-column: 1;
     grid-row: 1;
-    padding: 28px;
+    padding: 28px 24px 42px;
+  }
+
+  .verso-welcome__title {
+    font-size: 38px;
+  }
+
+  .verso-welcome__copy {
+    font-size: 13.5px;
+    max-width: 100%;
   }
 }
 
