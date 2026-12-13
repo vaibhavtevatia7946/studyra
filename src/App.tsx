@@ -3,6 +3,7 @@ import { CrestlyProvider, useCrestly } from './context/CrestlyContext';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { Overlays } from './components/Overlays';
+import { MobileDrawer, MobileTabbar } from './components/MobileNav';
 import { TodayPage } from './pages/TodayPage';
 import { FocusPage } from './pages/FocusPage';
 import { GoalsPage } from './pages/GoalsPage';
@@ -254,6 +255,8 @@ const CrestlyShell: React.FC = () => {
         </div>
       </div>
 
+      <MobileTabbar />
+      <MobileDrawer />
       <Overlays />
 
       {playingYoutube && (

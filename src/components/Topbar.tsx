@@ -19,6 +19,7 @@ import {
   LogOut,
   Check,
   ChevronRight,
+  Menu,
 } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import { getGreeting } from '../utils/date';
@@ -74,6 +75,7 @@ export const Topbar: React.FC = () => {
     markNotificationRead,
     showToast,
     logout,
+    setMobileMenuOpen,
   } = useCrestly();
 
   const [newMenuOpen, setNewMenuOpen] = useState(false);
@@ -109,6 +111,35 @@ export const Topbar: React.FC = () => {
 
   return (
     <header className="top glass">
+      <div className="top__mob-left">
+        <button
+          type="button"
+          className="top__icon top__menu"
+          aria-label="Open menu"
+          onClick={() => setMobileMenuOpen(true)}
+        >
+          <Menu size={18} />
+        </button>
+        <a
+          href="/today"
+          className="top__brand"
+          aria-label="Studyra — Today"
+          onClick={(e) => {
+            e.preventDefault();
+            navigate('/today');
+          }}
+        >
+          <span className="top__brand-mark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M2 6.5A2.5 2.5 0 0 1 4.5 4H10a2 2 0 0 1 2 2v13.5a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 1 2 15.5z" />
+              <path d="M22 6.5A2.5 2.5 0 0 0 19.5 4H14a2 2 0 0 0-2 2v13.5a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 0 22 15.5z" />
+              <circle cx="12" cy="2.2" r="0.9" fill="currentColor" stroke="none" />
+            </svg>
+          </span>
+        </a>
+        <span className="top__title">{crumbs[0]}</span>
+      </div>
+
       <div className="crumb">
         <span>{greeting}, {firstName}</span>
         {crumbs.map((c, idx) => (
@@ -127,7 +158,7 @@ export const Topbar: React.FC = () => {
         >
           <span className="search-pill__left">
             <Search size={15} />
-            <span>Search anything...</span>
+            <span className="search-pill__txt">Search anything...</span>
           </span>
           <span className="kbd">⌘K</span>
         </button>
@@ -204,7 +235,7 @@ export const Topbar: React.FC = () => {
         {/* Theme toggle */}
         <button
           type="button"
-          className="top__icon"
+          className="top__icon top__theme"
           title={resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label="Toggle theme"
           onClick={(e) => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark', e.currentTarget)}
@@ -311,7 +342,7 @@ export const Topbar: React.FC = () => {
         </div>
 
         {/* Account Avatar */}
-        <div style={{ position: 'relative' }}>
+        <div className="top__me" style={{ position: 'relative' }}>
           <button
             type="button"
             className="top__av-btn"

@@ -136,6 +136,8 @@ interface CrestlyContextValue {
   setSearchOpen: (v: boolean) => void;
   shortcutsOpen: boolean;
   setShortcutsOpen: (v: boolean) => void;
+  mobileMenuOpen: boolean;
+  setMobileMenuOpen: (v: boolean) => void;
   newModal: NewModalKind;
   setNewModal: (kind: NewModalKind) => void;
   toast: string | null;
@@ -359,6 +361,7 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // Overlays
   const [searchOpen, setSearchOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [newModal, setNewModal] = useState<NewModalKind>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -1236,6 +1239,8 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSearchOpen,
     shortcutsOpen,
     setShortcutsOpen,
+    mobileMenuOpen,
+    setMobileMenuOpen,
     newModal,
     setNewModal,
     toast,
