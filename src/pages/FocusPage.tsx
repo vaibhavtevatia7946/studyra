@@ -153,7 +153,7 @@ export const FocusPage: React.FC = () => {
       />
 
       {tab === 'timer' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(300px, 1fr)', gap: 'var(--gap)' }}>
+        <div className="focus-grid">
           {/* Big Timer Card */}
           <div className="card glass" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', minHeight: 520, padding: 26 }}>
             <div className="card-head" style={{ width: '100%', marginBottom: 0 }}>

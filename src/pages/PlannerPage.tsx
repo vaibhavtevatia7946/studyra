@@ -142,7 +142,7 @@ export const PlannerPage: React.FC = () => {
       />
 
       {tab === 'day' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.5fr) 360px', gap: 'var(--gap)', alignItems: 'start' }}>
+        <div className="planner-grid">
           {/* Time Grid */}
           <div className="card glass">
             <div className="card-head">

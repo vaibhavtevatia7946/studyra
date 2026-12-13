@@ -76,12 +76,12 @@
     0 34px 90px -22px rgba(0, 0, 0, 0.72),
     0 0 0 1px rgba(255, 255, 255, 0.08);
   --sweep: 50%;
-  --sweep-y: -50%;
+  --sweep-y: 50%;
 }
 
 .verso-auth[data-mode="signup"] {
   --sweep: -50%;
-  --sweep-y: 50%;
+  --sweep-y: -50%;
 }
 
 .verso-auth__face {
@@ -756,6 +756,14 @@
 
   .verso-pane {
     padding: 28px 26px;
+  }
+
+  .verso-pane:first-child {
+    grid-row: 1;
+  }
+
+  .verso-pane:last-child {
+    grid-row: 2;
   }
 
   .verso-band {
