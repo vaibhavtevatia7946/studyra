@@ -161,8 +161,17 @@ interface CrestlyContextValue {
   exportAllJson: () => void;
   isAuthenticated: boolean;
   loginWithDemo: () => void;
-  loginWithCredentials: (opts: { mode: 'signin' | 'signup'; name?: string; email: string }) => void;
-  loginWithProvider: (provider: 'Google' | 'GitHub' | 'LinkedIn') => void;
+  loginWithCredentials: (opts: {
+    mode: 'signin' | 'signup';
+    name?: string;
+    email: string;
+    password: string;
+  }) => { ok: boolean; error?: string };
+  loginWithProvider: (opts: {
+    provider: 'Google' | 'GitHub' | 'LinkedIn';
+    name: string;
+    email: string;
+  }) => void;
   logout: () => void;
 }
 
@@ -1063,10 +1072,52 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast('Welcome back, Vaibhav');
   };
 
-  const loginWithCredentials = (opts: { mode: 'signin' | 'signup'; name?: string; email: string }) => {
-    const cleanEmail = opts.email.trim();
+  const loginWithCredentials = (opts: {
+    mode: 'signin' | 'signup';
+    name?: string;
+    email: string;
+    password: string;
+  }): { ok: boolean; error?: string } => {
+    const cleanEmail = opts.email.trim().toLowerCase();
+    const ACCOUNTS_KEY = 'studyra_accounts_v1';
+    type StoredAccount = { name: string; email: string; password: string };
+    let accounts: StoredAccount[] = [];
+    try {
+      const raw = localStorage.getItem(ACCOUNTS_KEY);
+      if (raw) accounts = JSON.parse(raw);
+    } catch {
+      accounts = [];
+    }
+
+    if (opts.mode === 'signup') {
+      const existing = accounts.find((a) => a.email === cleanEmail);
+      if (existing) {
+        return { ok: false, error: 'An account with this email already exists. Please sign in.' };
+      }
+      const displayName = (opts.name || '').trim() || cleanEmail.split('@')[0];
+      accounts.push({ name: displayName, email: cleanEmail, password: opts.password });
+      try {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+      } catch {
+        // ignore storage errors
+      }
+      setState((s) => ({
+        ...s,
+        profile: { ...s.profile, name: displayName, email: cleanEmail },
+      }));
+      persistAuth(true);
+      navigate('/today');
+      showToast(`Account created · Welcome, ${displayName}`);
+      return { ok: true };
+    }
+
+    const matched = accounts.find((a) => a.email === cleanEmail);
+    if (matched && matched.password !== opts.password) {
+      return { ok: false, error: 'Incorrect password for this account.' };
+    }
+
     const inferredName =
-      opts.name?.trim() ||
+      matched?.name ||
       (cleanEmail.includes('@')
         ? cleanEmail
             .split('@')[0]
@@ -1085,21 +1136,28 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
     persistAuth(true);
     navigate('/today');
-    showToast(opts.mode === 'signup' ? `Account created · Welcome, ${inferredName}` : `Welcome back, ${inferredName}`);
+    showToast(`Welcome back, ${inferredName}`);
+    return { ok: true };
   };
 
-  const loginWithProvider = (provider: 'Google' | 'GitHub' | 'LinkedIn') => {
+  const loginWithProvider = (opts: {
+    provider: 'Google' | 'GitHub' | 'LinkedIn';
+    name: string;
+    email: string;
+  }) => {
+    const displayName = opts.name.trim() || 'Vaibhav Tevatia';
+    const displayEmail = opts.email.trim() || 'vaibhav@studyra.app';
     setState((s) => ({
       ...s,
       profile: {
         ...s.profile,
-        name: s.profile.name || 'Vaibhav Tevatia',
-        email: s.profile.email || 'vaibhav@studyra.app',
+        name: displayName,
+        email: displayEmail,
       },
     }));
     persistAuth(true);
     navigate('/today');
-    showToast(`Signed in with ${provider}`);
+    showToast(`Signed in with ${opts.provider} as ${displayName}`);
   };
 
   const logout = () => {

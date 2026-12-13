@@ -73,6 +73,7 @@ export const Topbar: React.FC = () => {
     markAllNotificationsRead,
     markNotificationRead,
     showToast,
+    logout,
   } = useCrestly();
 
   const [newMenuOpen, setNewMenuOpen] = useState(false);
@@ -410,7 +411,7 @@ export const Topbar: React.FC = () => {
                 style={{ color: 'var(--bad)' }}
                 onClick={() => {
                   setAccountOpen(false);
-                  showToast('Signed in as demo account Elif Demir');
+                  logout();
                 }}
               >
                 <LogOut size={15} />

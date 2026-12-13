@@ -1,9 +1,16 @@
 import React, { useState } from 'react';
-import { Check, Eye, EyeOff, Loader2, Sparkles, User } from 'lucide-react';
+import { Check, Eye, EyeOff, Loader2, Sparkles, User, X } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import '../styles/verso-login.css';
 
 type AuthMode = 'signin' | 'signup';
+type SocialProvider = 'Google' | 'GitHub' | 'LinkedIn';
+
+const PROVIDER_DEFAULTS: Record<SocialProvider, { name: string; email: string; hint: string }> = {
+  Google: { name: 'Vaibhav Tevatia', email: 'vaibhav@gmail.com', hint: 'Google Account' },
+  GitHub: { name: 'Vaibhav Tevatia', email: 'vaibhavtevatia7946@github.com', hint: '@vaibhavtevatia7946' },
+  LinkedIn: { name: 'Vaibhav Tevatia', email: 'vaibhav.tevatia@linkedin.com', hint: 'LinkedIn Profile' },
+};
 
 const GoogleIcon: React.FC = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
@@ -64,6 +71,9 @@ export const LoginPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [oauthProvider, setOauthProvider] = useState<SocialProvider | null>(null);
+  const [oauthCustomName, setOauthCustomName] = useState('');
+  const [oauthCustomEmail, setOauthCustomEmail] = useState('');
 
   const triggerNudge = (msg: string) => {
     setErrorMsg(msg);
@@ -86,9 +96,16 @@ export const LoginPage: React.FC = () => {
     setErrorMsg(null);
     setBusyAction('signin');
     window.setTimeout(() => {
+      const res = loginWithCredentials({
+        mode: 'signin',
+        email: signinEmail,
+        password: signinPassword,
+      });
       setBusyAction(null);
-      loginWithCredentials({ mode: 'signin', email: signinEmail });
-    }, 320);
+      if (!res.ok && res.error) {
+        triggerNudge(res.error);
+      }
+    }, 260);
   };
 
   const handleSignupSubmit = (e: React.FormEvent) => {
@@ -100,22 +117,35 @@ export const LoginPage: React.FC = () => {
     setErrorMsg(null);
     setBusyAction('signup');
     window.setTimeout(() => {
-      setBusyAction(null);
-      loginWithCredentials({
+      const res = loginWithCredentials({
         mode: 'signup',
         name: signupName,
         email: signupEmail,
+        password: signupPassword,
       });
-    }, 320);
+      setBusyAction(null);
+      if (!res.ok && res.error) {
+        triggerNudge(res.error);
+      }
+    }, 260);
   };
 
-  const handleProvider = (provider: 'Google' | 'GitHub' | 'LinkedIn') => {
+  const handleProvider = (provider: SocialProvider) => {
     setErrorMsg(null);
+    setOauthCustomName('');
+    setOauthCustomEmail('');
+    setOauthProvider(provider);
+  };
+
+  const confirmProviderLogin = (name: string, email: string) => {
+    if (!oauthProvider) return;
+    const provider = oauthProvider;
     setBusyAction(provider);
     window.setTimeout(() => {
       setBusyAction(null);
-      loginWithProvider(provider);
-    }, 320);
+      setOauthProvider(null);
+      loginWithProvider({ provider, name, email });
+    }, 260);
   };
 
   const handleDemoLogin = () => {
@@ -420,6 +450,93 @@ export const LoginPage: React.FC = () => {
           Switch states and the blade crosses the card · Demo login as Vaibhav &amp; social sign-in ready
         </div>
       </div>
+
+      {oauthProvider && (
+        <div
+          className="verso-oauth-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Continue with ${oauthProvider}`}
+          onClick={() => setOauthProvider(null)}
+        >
+          <div className="verso-oauth-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="verso-oauth-head">
+              <div className="verso-oauth-brand">
+                {oauthProvider === 'Google' && <GoogleIcon />}
+                {oauthProvider === 'GitHub' && <GitHubIcon />}
+                {oauthProvider === 'LinkedIn' && <LinkedInIcon />}
+                <span>Continue with {oauthProvider}</span>
+              </div>
+              <button
+                type="button"
+                className="verso-oauth-close"
+                aria-label="Close"
+                onClick={() => setOauthProvider(null)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <p className="verso-oauth-sub">
+              Choose an account to sign in to <strong>Studyra</strong>
+            </p>
+
+            <button
+              type="button"
+              className="verso-oauth-account"
+              disabled={Boolean(busyAction)}
+              onClick={() =>
+                confirmProviderLogin(
+                  PROVIDER_DEFAULTS[oauthProvider].name,
+                  PROVIDER_DEFAULTS[oauthProvider].email
+                )
+              }
+            >
+              <span className="verso-oauth-avatar">VT</span>
+              <div className="verso-oauth-meta">
+                <div className="verso-oauth-name">{PROVIDER_DEFAULTS[oauthProvider].name}</div>
+                <div className="verso-oauth-email">
+                  {PROVIDER_DEFAULTS[oauthProvider].email} · {PROVIDER_DEFAULTS[oauthProvider].hint}
+                </div>
+              </div>
+            </button>
+
+            <form
+              className="verso-oauth-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!oauthCustomEmail.trim()) return;
+                confirmProviderLogin(
+                  oauthCustomName.trim() || oauthCustomEmail.split('@')[0],
+                  oauthCustomEmail.trim()
+                );
+              }}
+            >
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--verso-ink-soft)' }}>
+                Or use another {oauthProvider} account
+              </div>
+              <input
+                type="text"
+                className="verso-oauth-input"
+                placeholder="Full name (e.g. Aarav Sharma)"
+                value={oauthCustomName}
+                onChange={(e) => setOauthCustomName(e.target.value)}
+              />
+              <input
+                type="text"
+                className="verso-oauth-input"
+                placeholder={`${oauthProvider} email or handle`}
+                value={oauthCustomEmail}
+                onChange={(e) => setOauthCustomEmail(e.target.value)}
+                required
+              />
+              <button type="submit" className="verso-submit" disabled={Boolean(busyAction)}>
+                {busyAction === oauthProvider ? <Loader2 size={15} className="spin" /> : null}
+                <span>Continue with {oauthProvider}</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
