@@ -169,8 +169,20 @@ export const Sidebar: React.FC = () => {
     const onResize = () => updatePill(false);
     window.addEventListener('resize', onResize);
 
+    let lastW = container.clientWidth;
+    let lastH = container.clientHeight;
     const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => updatePill(false)) : null;
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w !== lastW || h !== lastH) {
+              lastW = w;
+              lastH = h;
+              updatePill(false);
+            }
+          })
+        : null;
     observer?.observe(container);
 
     return () => {
