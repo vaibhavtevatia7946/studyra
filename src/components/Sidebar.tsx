@@ -48,6 +48,7 @@ export const Sidebar: React.FC = () => {
     setTheme,
     setShortcutsOpen,
     showToast,
+    logout,
   } = useCrestly();
 
   const [accountOpen, setAccountOpen] = useState(false);
@@ -500,7 +501,7 @@ export const Sidebar: React.FC = () => {
                 style={{ color: 'var(--bad)' }}
                 onClick={() => {
                   setAccountOpen(false);
-                  showToast(`Signed in as ${state.profile.name}`);
+                  logout();
                 }}
               >
                 <LogOut size={15} />

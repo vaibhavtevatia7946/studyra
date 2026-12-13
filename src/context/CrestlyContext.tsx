@@ -159,6 +159,11 @@ interface CrestlyContextValue {
   resetDemoData: () => void;
   exportSessionsCsv: () => void;
   exportAllJson: () => void;
+  isAuthenticated: boolean;
+  loginWithDemo: () => void;
+  loginWithCredentials: (opts: { mode: 'signin' | 'signup'; name?: string; email: string }) => void;
+  loginWithProvider: (provider: 'Google' | 'GitHub' | 'LinkedIn') => void;
+  logout: () => void;
 }
 
 const CrestlyContext = createContext<CrestlyContextValue | null>(null);
@@ -251,6 +256,13 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [route, setRoute] = useState<string>(() => normalizePath(window.location.pathname));
   const [sidebarRail, setSidebarRail] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('studyra_auth_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   // Timer state
   const [focusLengths, setFocusLengths] = useState({ pomodoro: 25, short: 5, long: 15 });
@@ -1023,6 +1035,79 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast('Exported full backup JSON');
   };
 
+  const persistAuth = (authed: boolean) => {
+    setIsAuthenticated(authed);
+    try {
+      if (authed) {
+        localStorage.setItem('studyra_auth_v1', '1');
+      } else {
+        localStorage.removeItem('studyra_auth_v1');
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const loginWithDemo = () => {
+    setState((s) => ({
+      ...s,
+      profile: {
+        ...s.profile,
+        name: 'Vaibhav Tevatia',
+        email: 'vaibhav@studyra.app',
+        city: s.profile.city || 'Delhi',
+      },
+    }));
+    persistAuth(true);
+    navigate('/today');
+    showToast('Welcome back, Vaibhav');
+  };
+
+  const loginWithCredentials = (opts: { mode: 'signin' | 'signup'; name?: string; email: string }) => {
+    const cleanEmail = opts.email.trim();
+    const inferredName =
+      opts.name?.trim() ||
+      (cleanEmail.includes('@')
+        ? cleanEmail
+            .split('@')[0]
+            .replace(/[._-]+/g, ' ')
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+        : cleanEmail) ||
+      state.profile.name;
+
+    setState((s) => ({
+      ...s,
+      profile: {
+        ...s.profile,
+        name: inferredName,
+        email: cleanEmail.includes('@') ? cleanEmail : s.profile.email,
+      },
+    }));
+    persistAuth(true);
+    navigate('/today');
+    showToast(opts.mode === 'signup' ? `Account created · Welcome, ${inferredName}` : `Welcome back, ${inferredName}`);
+  };
+
+  const loginWithProvider = (provider: 'Google' | 'GitHub' | 'LinkedIn') => {
+    setState((s) => ({
+      ...s,
+      profile: {
+        ...s.profile,
+        name: s.profile.name || 'Vaibhav Tevatia',
+        email: s.profile.email || 'vaibhav@studyra.app',
+      },
+    }));
+    persistAuth(true);
+    navigate('/today');
+    showToast(`Signed in with ${provider}`);
+  };
+
+  const logout = () => {
+    persistAuth(false);
+    navigate('/login');
+    showToast('Signed out');
+  };
+
   const value: CrestlyContextValue = {
     state,
     now,
@@ -1101,6 +1186,11 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     resetDemoData,
     exportSessionsCsv,
     exportAllJson,
+    isAuthenticated,
+    loginWithDemo,
+    loginWithCredentials,
+    loginWithProvider,
+    logout,
   };
 
   return <CrestlyContext.Provider value={value}>{children}</CrestlyContext.Provider>;

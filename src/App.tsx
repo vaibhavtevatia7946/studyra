@@ -13,9 +13,10 @@ import { JournalPage } from './pages/JournalPage';
 import { InsightsPage } from './pages/InsightsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { HelpPage } from './pages/HelpPage';
+import { LoginPage } from './pages/LoginPage';
 
 const CrestlyShell: React.FC = () => {
-  const { state, route, playingYoutube, soundVolume } = useCrestly();
+  const { state, route, playingYoutube, soundVolume, isAuthenticated, toast } = useCrestly();
   const isCalm = state.appearance.motion === 'calm';
   const shellRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -217,6 +218,15 @@ const CrestlyShell: React.FC = () => {
     if (route.startsWith('/help')) return <HelpPage />;
     return <TodayPage />;
   };
+
+  if (!isAuthenticated || route === '/login') {
+    return (
+      <>
+        <LoginPage />
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </>
+    );
+  }
 
   return (
     <>
