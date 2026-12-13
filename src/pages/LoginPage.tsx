@@ -383,7 +383,8 @@ export const LoginPage: React.FC = () => {
           {/* Diagonal Blade of Night */}
           <div className="verso-band" aria-hidden="true">
             <div className="verso-band__inner">
-              <div className={`verso-welcome verso-welcome--signin ${mode === 'signin' ? 'is-on' : ''}`}>
+              <div className="verso-band__frame">
+                <div className={`verso-welcome verso-welcome--signin ${mode === 'signin' ? 'is-on' : ''}`}>
                 <div className="verso-welcome__eyebrow verso-welcome__anim" style={{ '--stagger': '0ms' } as React.CSSProperties}>
                   STUDYRA
                 </div>
@@ -409,6 +410,7 @@ export const LoginPage: React.FC = () => {
                 <p className="verso-welcome__copy verso-welcome__anim" style={{ '--stagger': '120ms' } as React.CSSProperties}>
                   Build calm daily momentum with Pomodoro focus, habit streaks, and reflective journaling.
                 </p>
+              </div>
               </div>
             </div>
           </div>
