@@ -107,6 +107,7 @@ export const SettingsPage: React.FC = () => {
   const [wakeTime, setWakeTime] = useState(state.profile.wakeTime);
   const [bedTime, setBedTime] = useState(state.profile.bedTime);
   const [bio, setBio] = useState(state.profile.bio);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(state.profile.avatarUrl);
   const [previewMode, setPreviewMode] = useState<'pomodoro' | 'short'>('pomodoro');
   const [previewInput, setPreviewInput] = useState('');
 
@@ -117,6 +118,7 @@ export const SettingsPage: React.FC = () => {
     setWakeTime(state.profile.wakeTime);
     setBedTime(state.profile.bedTime);
     setBio(state.profile.bio);
+    setAvatarUrl(state.profile.avatarUrl);
   }, [state.profile]);
 
   const a = state.appearance;
@@ -141,10 +143,71 @@ export const SettingsPage: React.FC = () => {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                updateProfile({ name, email, city, wakeTime, bedTime, bio });
+                updateProfile({ name, email, city, wakeTime, bedTime, bio, avatarUrl });
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
             >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 2 }}>
+                {avatarUrl || email.trim().toLowerCase() === 'vaibhav@studyra.app' ? (
+                  <img
+                    src={avatarUrl || '/photos/avatar.jpg?v=3'}
+                    alt={name}
+                    className="av"
+                    style={{ width: 46, height: 46, objectFit: 'cover', objectPosition: 'center 20%' }}
+                  />
+                ) : (
+                  <span
+                    className="av"
+                    style={{
+                      width: 46,
+                      height: 46,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'var(--accent)',
+                      color: 'var(--on-accent)',
+                      fontWeight: 700,
+                      fontSize: 16,
+                    }}
+                  >
+                    {(name || 'U')
+                      .split(/\s+/)
+                      .filter(Boolean)
+                      .slice(0, 2)
+                      .map((p) => p[0]?.toUpperCase())
+                      .join('') || 'U'}
+                  </span>
+                )}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <label className="btn" style={{ cursor: 'pointer', fontSize: 'var(--fs-xs)' }}>
+                    Upload photo
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') setAvatarUrl(reader.result);
+                        };
+                        reader.readAsDataURL(file);
+                      }}
+                    />
+                  </label>
+                  {avatarUrl && (
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ fontSize: 'var(--fs-xs)' }}
+                      onClick={() => setAvatarUrl(undefined)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
               <div className="grid-2" style={{ gap: 10 }}>
                 <label className="field">
                   <span>Name</span>

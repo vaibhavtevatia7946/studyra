@@ -120,6 +120,7 @@ export interface ProfileSettings {
   wakeTime: string;
   bedTime: string;
   bio: string;
+  avatarUrl?: string;
 }
 
 export interface AppearanceSettings {

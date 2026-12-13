@@ -407,7 +407,35 @@ export const Sidebar: React.FC = () => {
             className="profile-btn"
             onClick={() => setAccountOpen((o) => !o)}
           >
-            <img src="/photos/avatar.jpg?v=3" alt={state.profile.name} className="av" style={{ objectFit: 'cover', objectPosition: 'center 20%' }} />
+            {state.profile.avatarUrl || state.profile.email.trim().toLowerCase() === 'vaibhav@studyra.app' ? (
+              <img
+                src={state.profile.avatarUrl || '/photos/avatar.jpg?v=3'}
+                alt={state.profile.name}
+                className="av"
+                style={{ objectFit: 'cover', objectPosition: 'center 20%' }}
+              />
+            ) : (
+              <span
+                className="av"
+                aria-hidden="true"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'var(--accent)',
+                  color: 'var(--on-accent)',
+                  fontWeight: 700,
+                  fontSize: 12,
+                }}
+              >
+                {(state.profile.name || 'U')
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((p) => p[0]?.toUpperCase())
+                  .join('') || 'U'}
+              </span>
+            )}
             <div className="profile-btn__meta">
               <span className="profile-btn__name">{state.profile.name}</span>
               <span className="profile-btn__city">{state.profile.city}</span>
