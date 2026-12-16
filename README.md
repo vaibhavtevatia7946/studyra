@@ -23,7 +23,7 @@
 
 ---
 
-## 🖼️ Preview
+## 🖼️ Previews
 
 | Today View | Habit Tracker | Focus Timer |
 |:-----------:|:-------------:|:-----------:|
