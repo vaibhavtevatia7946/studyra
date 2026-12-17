@@ -50,7 +50,7 @@
 
 ---
 
-## 🛠️ Tech Stack
+## 🛠️ Tech Stacks
 
 ```
 React 18 + TypeScript
