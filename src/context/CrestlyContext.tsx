@@ -18,6 +18,7 @@ import { buildInitialState, PALETTES, QUOTES } from '../data/seedData';
 import { SoundId, soundEngine } from '../audio/soundscapes';
 import { listCustomTracks, removeCustomTrack, saveCustomTrack } from '../audio/customTracks';
 import { formatShortDay, formatTime24, getTodayIso } from '../utils/date';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export interface CustomTrackView {
   id: string;
@@ -184,12 +185,14 @@ interface CrestlyContextValue {
     name?: string;
     email: string;
     password: string;
-  }) => { ok: boolean; error?: string };
+  }) => Promise<{ ok: boolean; error?: string }>;
   loginWithProvider: (opts: {
     provider: 'Google' | 'GitHub' | 'LinkedIn';
     name: string;
     email: string;
   }) => void;
+  startOAuthLogin: (provider: 'Google' | 'GitHub' | 'LinkedIn') => Promise<{ ok: boolean; error?: string }>;
+  requestPasswordReset: (email: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
 }
 
@@ -1116,13 +1119,98 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast('Welcome back, Vaibhav');
   };
 
-  const loginWithCredentials = (opts: {
+  useEffect(() => {
+    if (!supabase) return;
+
+    const applySession = (session: { user?: { email?: string; user_metadata?: Record<string, unknown> } } | null) => {
+      const user = session?.user;
+      if (!user?.email) return;
+      const cleanEmail = user.email.trim().toLowerCase();
+      const meta = user.user_metadata || {};
+      const displayName =
+        (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+        (typeof meta.name === 'string' && meta.name.trim()) ||
+        cleanEmail
+          .split('@')[0]
+          .replace(/[._-]+/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase());
+
+      activateUserWorkspace(cleanEmail, {
+        name: displayName,
+        email: cleanEmail,
+      });
+      persistAuth(true);
+      if (normalizePath(window.location.pathname) === '/login') {
+        navigate('/today');
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      applySession(data.session);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        applySession(session);
+      } else if (event === 'SIGNED_OUT') {
+        persistAuth(false);
+        navigate('/login');
+      }
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const loginWithCredentials = async (opts: {
     mode: 'signin' | 'signup';
     name?: string;
     email: string;
     password: string;
-  }): { ok: boolean; error?: string } => {
+  }): Promise<{ ok: boolean; error?: string }> => {
     const cleanEmail = opts.email.trim().toLowerCase();
+
+    if (isSupabaseConfigured && supabase) {
+      if (opts.mode === 'signup') {
+        const displayName = (opts.name || '').trim() || cleanEmail.split('@')[0];
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password: opts.password,
+          options: {
+            data: { full_name: displayName },
+            emailRedirectTo: `${window.location.origin}/today`,
+          },
+        });
+        if (error) return { ok: false, error: error.message };
+        if (!data.session) {
+          showToast('Check your email to confirm your account');
+          return { ok: true };
+        }
+        activateUserWorkspace(cleanEmail, { name: displayName, email: cleanEmail });
+        persistAuth(true);
+        navigate('/today');
+        showToast(`Account created · Welcome, ${displayName}`);
+        return { ok: true };
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: opts.password,
+      });
+      if (error) return { ok: false, error: error.message };
+      const meta = data.user?.user_metadata || {};
+      const displayName =
+        (typeof meta.full_name === 'string' && meta.full_name.trim()) ||
+        (typeof meta.name === 'string' && meta.name.trim()) ||
+        cleanEmail.split('@')[0];
+      activateUserWorkspace(cleanEmail, { name: displayName, email: cleanEmail });
+      persistAuth(true);
+      navigate('/today');
+      showToast(`Welcome back, ${displayName}`);
+      return { ok: true };
+    }
+
     const ACCOUNTS_KEY = 'studyra_accounts_v1';
     type StoredAccount = { name: string; email: string; password: string };
     let accounts: StoredAccount[] = [];
@@ -1193,7 +1281,49 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast(`Signed in with ${opts.provider} as ${displayName}`);
   };
 
+  const startOAuthLogin = async (
+    provider: 'Google' | 'GitHub' | 'LinkedIn'
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!isSupabaseConfigured || !supabase) {
+      return { ok: false, error: 'OAuth is not configured yet.' };
+    }
+    const providerMap = {
+      Google: 'google',
+      GitHub: 'github',
+      LinkedIn: 'linkedin_oidc',
+    } as const;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: providerMap[provider],
+      options: {
+        redirectTo: `${window.location.origin}/today`,
+        queryParams: provider === 'Google' ? { prompt: 'select_account' } : undefined,
+      },
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  };
+
+  const requestPasswordReset = async (email: string): Promise<{ ok: boolean; error?: string }> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isSupabaseConfigured || !supabase) {
+      showToast('Use Demo login as Vaibhav or any social login to enter');
+      return { ok: true };
+    }
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return { ok: false, error: 'Enter your email address above first.' };
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${window.location.origin}/login`,
+    });
+    if (error) return { ok: false, error: error.message };
+    showToast('Password reset link sent to your email');
+    return { ok: true };
+  };
+
   const logout = () => {
+    if (isSupabaseConfigured && supabase) {
+      void supabase.auth.signOut();
+    }
     persistAuth(false);
     navigate('/login');
     showToast('Signed out');
@@ -1283,6 +1413,8 @@ export const CrestlyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     loginWithDemo,
     loginWithCredentials,
     loginWithProvider,
+    startOAuthLogin,
+    requestPasswordReset,
     logout,
   };
 

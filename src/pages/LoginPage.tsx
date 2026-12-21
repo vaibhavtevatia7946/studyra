@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, Sparkles, User, X } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
+import { isSupabaseConfigured } from '../lib/supabase';
 import '../styles/verso-login.css';
 
 type AuthMode = 'signin' | 'signup';
@@ -55,7 +56,13 @@ function passwordStrength(pw: string): number {
 }
 
 export const LoginPage: React.FC = () => {
-  const { loginWithDemo, loginWithCredentials, loginWithProvider, showToast } = useCrestly();
+  const {
+    loginWithDemo,
+    loginWithCredentials,
+    loginWithProvider,
+    startOAuthLogin,
+    requestPasswordReset,
+  } = useCrestly();
 
   const [mode, setMode] = useState<AuthMode>('signin');
   const [signinEmail, setSigninEmail] = useState('');
@@ -96,7 +103,7 @@ export const LoginPage: React.FC = () => {
     setMode(next);
   };
 
-  const handleSigninSubmit = (e: React.FormEvent) => {
+  const handleSigninSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signinEmail.trim() || signinPassword.trim().length < 4) {
       triggerNudge('Enter your email/username and password (at least 4 characters).');
@@ -104,20 +111,18 @@ export const LoginPage: React.FC = () => {
     }
     setErrorMsg(null);
     setBusyAction('signin');
-    window.setTimeout(() => {
-      const res = loginWithCredentials({
-        mode: 'signin',
-        email: signinEmail,
-        password: signinPassword,
-      });
-      setBusyAction(null);
-      if (!res.ok && res.error) {
-        triggerNudge(res.error);
-      }
-    }, 260);
+    const res = await loginWithCredentials({
+      mode: 'signin',
+      email: signinEmail,
+      password: signinPassword,
+    });
+    setBusyAction(null);
+    if (!res.ok && res.error) {
+      triggerNudge(res.error);
+    }
   };
 
-  const handleSignupSubmit = (e: React.FormEvent) => {
+  const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!signupName.trim() || !signupEmail.includes('@') || signupPassword.length < 6) {
       triggerNudge('Enter your full name, a valid email, and a 6+ character password.');
@@ -125,25 +130,39 @@ export const LoginPage: React.FC = () => {
     }
     setErrorMsg(null);
     setBusyAction('signup');
-    window.setTimeout(() => {
-      const res = loginWithCredentials({
-        mode: 'signup',
-        name: signupName,
-        email: signupEmail,
-        password: signupPassword,
-      });
-      setBusyAction(null);
-      if (!res.ok && res.error) {
-        triggerNudge(res.error);
-      }
-    }, 260);
+    const res = await loginWithCredentials({
+      mode: 'signup',
+      name: signupName,
+      email: signupEmail,
+      password: signupPassword,
+    });
+    setBusyAction(null);
+    if (!res.ok && res.error) {
+      triggerNudge(res.error);
+    }
   };
 
-  const handleProvider = (provider: SocialProvider) => {
+  const handleProvider = async (provider: SocialProvider) => {
     setErrorMsg(null);
+    if (isSupabaseConfigured) {
+      setBusyAction(provider);
+      const res = await startOAuthLogin(provider);
+      if (!res.ok && res.error) {
+        setBusyAction(null);
+        triggerNudge(res.error);
+      }
+      return;
+    }
     setOauthCustomName('');
     setOauthCustomEmail('');
     setOauthProvider(provider);
+  };
+
+  const handleForgotPassword = async () => {
+    const res = await requestPasswordReset(signinEmail);
+    if (!res.ok && res.error) {
+      triggerNudge(res.error);
+    }
   };
 
   const confirmProviderLogin = (name: string, email: string) => {
@@ -288,7 +307,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   className="verso-linkbtn"
-                  onClick={() => showToast('Use Demo login as Vaibhav or any social login to enter')}
+                  onClick={handleForgotPassword}
                 >
                   Forgot password?
                 </button>
