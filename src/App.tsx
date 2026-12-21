@@ -1,20 +1,21 @@
-import React, { useEffect, useLayoutEffect, useRef } from 'react';
+import React, { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react';
 import { CrestlyProvider, useCrestly } from './context/CrestlyContext';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
 import { Overlays } from './components/Overlays';
 import { MobileDrawer, MobileTabbar } from './components/MobileNav';
-import { TodayPage } from './pages/TodayPage';
-import { FocusPage } from './pages/FocusPage';
-import { GoalsPage } from './pages/GoalsPage';
-import { HabitsPage } from './pages/HabitsPage';
-import { PlannerPage } from './pages/PlannerPage';
-import { WellnessPage } from './pages/WellnessPage';
-import { JournalPage } from './pages/JournalPage';
-import { InsightsPage } from './pages/InsightsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { HelpPage } from './pages/HelpPage';
 import { LoginPage } from './pages/LoginPage';
+
+const TodayPage = lazy(() => import('./pages/TodayPage').then((m) => ({ default: m.TodayPage })));
+const FocusPage = lazy(() => import('./pages/FocusPage').then((m) => ({ default: m.FocusPage })));
+const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })));
+const HabitsPage = lazy(() => import('./pages/HabitsPage').then((m) => ({ default: m.HabitsPage })));
+const PlannerPage = lazy(() => import('./pages/PlannerPage').then((m) => ({ default: m.PlannerPage })));
+const WellnessPage = lazy(() => import('./pages/WellnessPage').then((m) => ({ default: m.WellnessPage })));
+const JournalPage = lazy(() => import('./pages/JournalPage').then((m) => ({ default: m.JournalPage })));
+const InsightsPage = lazy(() => import('./pages/InsightsPage').then((m) => ({ default: m.InsightsPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const HelpPage = lazy(() => import('./pages/HelpPage').then((m) => ({ default: m.HelpPage })));
 
 const CrestlyShell: React.FC = () => {
   const { state, route, playingYoutube, soundVolume, isAuthenticated, toast } = useCrestly();
@@ -246,7 +247,9 @@ const CrestlyShell: React.FC = () => {
         <div className="main-col">
           <Topbar />
           <main ref={mainRef} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--gap)' }}>
-            {renderPage()}
+            <Suspense fallback={<div className="card" style={{ padding: 24, opacity: 0.7 }}>Loading…</div>}>
+              {renderPage()}
+            </Suspense>
           </main>
           <footer className="site-copy glass" aria-label="Copyright notice">
             <span>© {new Date().getFullYear()} Studyra · Vaibhav Tevatia. All Rights Reserved.</span>

@@ -98,14 +98,20 @@
   flex-direction: column;
   justify-content: center;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.24s ease var(--verso-cover);
+  transition:
+    opacity 0.24s ease var(--verso-cover),
+    visibility 0s linear calc(var(--verso-cover) + 0.24s);
 }
 
 .verso-pane.is-on {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
-  transition: opacity 0.34s ease var(--verso-reveal);
+  transition:
+    opacity 0.34s ease var(--verso-reveal),
+    visibility 0s linear var(--verso-reveal);
 }
 
 .verso-pane__head {
@@ -160,6 +166,7 @@
   font-weight: 500;
   color: var(--verso-ink);
   outline: none;
+  cursor: text;
 }
 
 .verso-field__input::placeholder {
@@ -737,6 +744,7 @@
   font-size: 13.5px;
   color: var(--verso-ink);
   outline: none;
+  cursor: text;
 }
 
 .verso-oauth-input:focus {
@@ -923,5 +931,9 @@
   .verso-welcome__anim {
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
+  }
+
+  .verso-nudge {
+    animation: none !important;
   }
 }

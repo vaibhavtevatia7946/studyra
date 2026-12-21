@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check, Eye, EyeOff, Loader2, Sparkles, User, X } from 'lucide-react';
 import { useCrestly } from '../context/CrestlyContext';
 import '../styles/verso-login.css';
@@ -80,6 +80,15 @@ export const LoginPage: React.FC = () => {
     setNudge(false);
     requestAnimationFrame(() => setNudge(true));
   };
+
+  useEffect(() => {
+    if (!oauthProvider) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOauthProvider(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [oauthProvider]);
 
   const switchMode = (next: AuthMode) => {
     setErrorMsg(null);
@@ -214,6 +223,7 @@ export const LoginPage: React.FC = () => {
             {/* Sign In Pane */}
             <form
               className={`verso-pane ${mode === 'signin' ? 'is-on' : ''}`}
+              aria-hidden={mode !== 'signin'}
               onSubmit={handleSigninSubmit}
               noValidate
             >
@@ -284,7 +294,11 @@ export const LoginPage: React.FC = () => {
                 </button>
               </div>
 
-              {mode === 'signin' && errorMsg && <div className="verso-error">{errorMsg}</div>}
+              {mode === 'signin' && errorMsg && (
+                <div className="verso-error" role="alert" aria-live="polite">
+                  {errorMsg}
+                </div>
+              )}
 
               <div className="verso-pane__anim" style={{ '--stagger': '208ms' } as React.CSSProperties}>
                 <button type="submit" className="verso-submit" disabled={Boolean(busyAction)}>
@@ -317,6 +331,7 @@ export const LoginPage: React.FC = () => {
             {/* Create Account Pane */}
             <form
               className={`verso-pane ${mode === 'signup' ? 'is-on' : ''}`}
+              aria-hidden={mode !== 'signup'}
               onSubmit={handleSignupSubmit}
               noValidate
             >
@@ -390,7 +405,11 @@ export const LoginPage: React.FC = () => {
                 ))}
               </div>
 
-              {mode === 'signup' && errorMsg && <div className="verso-error">{errorMsg}</div>}
+              {mode === 'signup' && errorMsg && (
+                <div className="verso-error" role="alert" aria-live="polite">
+                  {errorMsg}
+                </div>
+              )}
 
               <div className="verso-pane__anim" style={{ '--stagger': '208ms' } as React.CSSProperties}>
                 <button type="submit" className="verso-submit" disabled={Boolean(busyAction)}>
@@ -447,7 +466,7 @@ export const LoginPage: React.FC = () => {
         </section>
 
         <div className="verso-foot">
-          Switch states and the blade crosses the card · Demo login as Vaibhav &amp; social sign-in ready
+          Local-first study workspace · Your data stays in this browser
         </div>
       </div>
 
