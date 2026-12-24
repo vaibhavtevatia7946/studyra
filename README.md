@@ -25,7 +25,7 @@
 
 ## 🖼️ Preview
 
-| Today View | Habits Tracker | Focus Timer |
+| Today View | Habit Tracker | Focus Timer |
 |:-----------:|:-------------:|:-----------:|
 | Clock, weather, goals, water intake | Weekly habit grid with streaks | Pomodoro with short & long breaks |
 
