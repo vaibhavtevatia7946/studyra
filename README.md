@@ -17,7 +17,7 @@
 
 ## ✨ What is Studyra?
 
-**Studyra** is a gorgeous, full-featured dailys productivity dashboard — built for people who want to make every day count. Track habits, manage goals, focus with Pomodoro, journal your thoughts, and plan your day — all in one beautiful place.
+**Studyra** is a gorgeous, full-featured daily productivity dashboard — built for people who want to make every day count. Track habits, manage goals, focus with Pomodoro, journal your thoughts, and plan your day — all in one beautiful place.
 
 > *"What you do every day matters more than what you do once in a while."*
 
