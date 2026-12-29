@@ -3,7 +3,7 @@
 <img src="public/photos/backdrop-dawn.jpg" alt="Studyra Banner" width="100%" style="border-radius:16px"/>
 
 # 🌿 Studyra
-### *Your personal daily planner — beautifully crafted*
+### *Your personal dailys planner — beautifully crafted*
 
 [![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-studyra.vercel.app-3f9f5f?style=for-the-badge)](https://studyra.vercel.app)
 [![Built with React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
