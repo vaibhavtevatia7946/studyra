@@ -85,7 +85,7 @@ Then open **http://localhost:5173** in your browser.
 
 ## 🎨 Design System
 
-Studyra uses a fully custom CSS design tokens system:
+Studyra uses a fully custom CSS design token system:
 
 ```css
 --accent:    #3f9f5f   /* Primary green */
