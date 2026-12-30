@@ -99,7 +99,7 @@ Both **light** and **dark** themes are supported with smooth transitions.
 
 ---
 
-## 📁 Project Structure
+## 📁 Project Structures
 
 ```
 studyra/
